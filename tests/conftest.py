@@ -78,6 +78,7 @@ def stand_beispiel(**aenderung: Any) -> dict[str, Any]:
         "waermepumpe": None,
         "schwimmen": None,
         "clim8zone": None,
+        "entfallen": [],
     }
     konto = aenderung.pop("konto", None)
     geraet.update(aenderung)

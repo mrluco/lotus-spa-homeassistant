@@ -185,7 +185,7 @@ async def test_geraeteinfo(hass: HomeAssistant, eintrag: MockConfigEntry, aiocli
 
     await _einrichten(hass, eintrag, aioclient_mock)
     geraet = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, GERAET), eintrag.entry_id)
-    assert geraet.name == "Mein Spa" and geraet.manufacturer == "Lotus" and geraet.model == "Whirlpool" and geraet.sw_version == VERSION and VERSION == "0.3.13"
+    assert geraet.name == "Mein Spa" and geraet.manufacturer == "Lotus" and geraet.model == "Whirlpool" and geraet.sw_version == VERSION and VERSION == "0.3.14"
     assert geraet.configuration_url == "https://app.lotusswimspa.de/a/musterspa/spa1/"
 
 
@@ -1264,3 +1264,30 @@ async def test_stand_wird_zum_schalter(hass: HomeAssistant, eintrag: MockConfigE
     await hass.async_block_till_done()
     assert register.async_get_entity_id("binary_sensor", DOMAIN, f"{GERAET}_stand_Pumpe 2") is None
     assert register.async_get_entity_id("switch", DOMAIN, f"{GERAET}_schalter_Pumpe 2") is not None
+
+
+async def test_entfallen_aus_dem_register(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker) -> None:
+    register = er.async_get(hass)
+    alt_schalter = register.async_get_or_create("switch", DOMAIN, f"{GERAET}_schalter_Pumpe 3", config_entry=eintrag, suggested_object_id="mein_spa_pumpe_3")
+    alt_stand = register.async_get_or_create("binary_sensor", DOMAIN, f"{GERAET}_stand_Pumpe 3", config_entry=eintrag, suggested_object_id="mein_spa_pumpe_3_stand")
+    await _einrichten(hass, eintrag, aioclient_mock, stand_beispiel(entfallen=["Pumpe 3"]))
+    assert register.async_get(alt_schalter.entity_id) is None and register.async_get(alt_stand.entity_id) is None
+    assert hass.states.get("switch.mein_spa_pumpe_2").state == STATE_ON and hass.states.get("fan.mein_spa_pumpe_1") is not None
+
+
+async def test_entfallen_leer_nimmt_nichts(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker) -> None:
+    register = er.async_get(hass)
+    fremd = register.async_get_or_create("switch", DOMAIN, f"{GERAET}_schalter_Pumpe 3", config_entry=eintrag, suggested_object_id="mein_spa_pumpe_3")
+    await _einrichten(hass, eintrag, aioclient_mock)
+    assert register.async_get(fremd.entity_id) is not None
+    assert {e_.entity_id for e_ in register.entities.values() if e_.platform == DOMAIN} >= GRUND
+
+
+async def test_geraet_von_hand_entfernen(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker) -> None:
+    from custom_components.lotus_spa import async_remove_config_entry_device
+    await _einrichten(hass, eintrag, aioclient_mock)
+    geraete = dr.async_get(hass)
+    spa = geraete.async_get_device_by_identifier((DOMAIN, GERAET), eintrag.entry_id)
+    verwaist = geraete.async_get_or_create(config_entry_id=eintrag.entry_id, identifiers={(DOMAIN, "musterspa/alt")}, name="Altes Spa")
+    assert spa is not None and not await async_remove_config_entry_device(hass, eintrag, spa)
+    assert await async_remove_config_entry_device(hass, eintrag, verwaist)

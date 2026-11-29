@@ -9,6 +9,7 @@ from homeassistant.helpers import issue_registry as ir
 from .api import LotusApi
 from .const import DOMAIN, HERSTELLER, HINWEIS_ABLAUF, HINWEIS_ABO, HINWEIS_FUNKTIONEN, HINWEIS_ZAHLUNG, KONTO_URL, VERSION
 from .coordinator import LotusConfigEntry, LotusKoordinator
+from .entity import entfallene_entfernen
 from .oauth import lotus_oauth_anmelden
 
 PLATTFORMEN: list[Platform] = [
@@ -55,8 +56,22 @@ async def async_setup_entry(hass: HomeAssistant, eintrag: LotusConfigEntry) -> b
 
     box_folgen()
     eintrag.async_on_unload(koordinator.async_add_listener(box_folgen))
+
+    @callback
+    def entfallene_folgen() -> None:
+        entfallene_entfernen(hass, koordinator.data or {})
+
+    entfallene_folgen()
+    eintrag.async_on_unload(koordinator.async_add_listener(entfallene_folgen))
     await hass.config_entries.async_forward_entry_setups(eintrag, PLATTFORMEN)
     return True
+
+
+async def async_remove_config_entry_device(hass: HomeAssistant, eintrag: LotusConfigEntry, geraet: dr.DeviceEntry) -> bool:
+    kennungen = {k_ for d_, k_ in geraet.identifiers if d_ == DOMAIN}
+    daten = getattr(getattr(eintrag, "runtime_data", None), "data", None) or {}
+    boxen = {f"box_{(d_.get('box') or {}).get('id')}" for d_ in daten.values() if isinstance(d_, dict) and (d_.get("box") or {}).get("id")}
+    return not (kennungen & (set(daten) | boxen | {f"konto_{eintrag.entry_id}"}))
 
 
 async def async_unload_entry(hass: HomeAssistant, eintrag: LotusConfigEntry) -> bool:

@@ -38,6 +38,22 @@ def registriert(hass: HomeAssistant, plattformen: Iterable[str], unique_id: str)
     return any(register.async_get_entity_id(p_, DOMAIN, unique_id) for p_ in plattformen)
 
 
+ENTFALLEN_ARTEN: tuple[tuple[str, str], ...] = (("switch", "schalter"), ("fan", "schalter"), ("light", "schalter"), ("binary_sensor", "stand"))
+
+
+def entfallene_entfernen(hass: HomeAssistant, daten: dict[str, Any]) -> list[str]:
+    register = er.async_get(hass)
+    weg: list[str] = []
+    for g_, d_ in daten.items():
+        titel = d_.get("entfallen") if isinstance(d_, dict) else None
+        for t_ in titel if isinstance(titel, list) else []:
+            for plattform, vorsatz in ENTFALLEN_ARTEN:
+                if alt := register.async_get_entity_id(plattform, DOMAIN, f"{g_}_{vorsatz}_{t_}"):
+                    register.async_remove(alt)
+                    weg.append(alt)
+    return weg
+
+
 def stand_ersetzen(hass: HomeAssistant, plattform: str, unique_id: str) -> None:
     register = er.async_get(hass)
     if alt := register.async_get_entity_id(plattform, DOMAIN, unique_id):
