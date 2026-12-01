@@ -121,7 +121,9 @@
           "aus": "Off",
           "ph_plus": "pH plus",
           "ph_minus": "pH minus",
-          "chlor": "Chlorine/SWT",
+          "chlor": "Chlorine",
+          "swt": "SWT",
+          "oxidizer": "Oxidizer",
           "sonst": "Other"
         },
         "state_attributes": {

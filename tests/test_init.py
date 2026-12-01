@@ -104,6 +104,21 @@ async def test_pflegelauf_beenden(hass: HomeAssistant, eintrag: MockConfigEntry,
     assert _befehle(aioclient_mock) == [{"geraet": GERAET, "was": "pflegelauf", "beenden": True}]
 
 
+async def test_pflegelauf_chlorfrei_swt(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker) -> None:
+    stand = stand_beispiel(pflegelauf={"laeuft": False, "zweck": "", "rest_min": 0, "zwecke": [
+        {"wert": "ph_plus", "text": "pH plus"}, {"wert": "ph_minus", "text": "pH minus"}, {"wert": "swt", "text": "SWT"}, {"wert": "oxidizer", "text": "Oxidizer"},
+        {"wert": "sonst", "text": "Sonstiges"}]})
+    await _einrichten(hass, eintrag, aioclient_mock, stand)
+    assert hass.states.get("select.mein_spa_pflegelauf").attributes["options"] == ["aus", "ph_plus", "ph_minus", "swt", "oxidizer", "sonst"]
+    await hass.services.async_call("select", "select_option", {"entity_id": "select.mein_spa_pflegelauf", "option": "swt"}, blocking=True)
+    assert _befehle(aioclient_mock) == [{"geraet": GERAET, "was": "pflegelauf", "zweck": "swt"}]
+    wurzel = Path(__file__).parent.parent / "custom_components" / "lotus_spa" / "translations"
+    for sprache, chlor in (("de", "Chlor"), ("en", "Chlorine")):
+        st_ = json.loads((wurzel / f"{sprache}.json").read_text(encoding="utf-8"))["entity"]["select"]["pflegelauf"]["state"]
+        assert set(st_) == {"aus", "ph_plus", "ph_minus", "chlor", "swt", "oxidizer", "sonst"} and st_["chlor"] == chlor and st_["swt"] == "SWT"
+        assert "/" not in st_["chlor"]
+
+
 async def test_ohne_recht_temperatur_nur_anzeigen(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker) -> None:
     await _einrichten(hass, eintrag, aioclient_mock, stand_beispiel(darf_temperatur=False, heizmodus=None))
     assert hass.states.get("climate.mein_spa").attributes["supported_features"] == 0
@@ -185,7 +200,7 @@ async def test_geraeteinfo(hass: HomeAssistant, eintrag: MockConfigEntry, aiocli
 
     await _einrichten(hass, eintrag, aioclient_mock)
     geraet = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, GERAET), eintrag.entry_id)
-    assert geraet.name == "Mein Spa" and geraet.manufacturer == "Lotus" and geraet.model == "Whirlpool" and geraet.sw_version == VERSION and VERSION == "0.3.14"
+    assert geraet.name == "Mein Spa" and geraet.manufacturer == "Lotus" and geraet.model == "Whirlpool" and geraet.sw_version == VERSION and VERSION == "0.3.15"
     assert geraet.configuration_url == "https://app.lotusswimspa.de/a/musterspa/spa1/"
 
 
@@ -383,6 +398,7 @@ async def test_schwimmen(hass: HomeAssistant, eintrag: MockConfigEntry, aioclien
     assert hass.states.get("select.mein_spa_schwimmstufe").attributes["options"] == ["1", "2", "3", "4"]
     assert hass.states.get("select.mein_spa_belastung_beim_schwimmen").state == "Schwer"
     assert float(hass.states.get("number.mein_spa_schwimmzeit").state) == 20.0
+    assert hass.states.get("number.mein_spa_schwimmzeit").attributes["max"] == 59 and hass.states.get("number.mein_spa_schwimmzeit").attributes["min"] == 1
     await hass.services.async_call("select", "select_option", {"entity_id": "select.mein_spa_schwimmstufe", "option": "3"}, blocking=True)
     assert _befehle(aioclient_mock) == []
     await hass.services.async_call("select", "select_option", {"entity_id": "select.mein_spa_schwimmstufe", "option": "2"}, blocking=True)
@@ -1291,3 +1307,26 @@ async def test_geraet_von_hand_entfernen(hass: HomeAssistant, eintrag: MockConfi
     verwaist = geraete.async_get_or_create(config_entry_id=eintrag.entry_id, identifiers={(DOMAIN, "musterspa/alt")}, name="Altes Spa")
     assert spa is not None and not await async_remove_config_entry_device(hass, eintrag, spa)
     assert await async_remove_config_entry_device(hass, eintrag, verwaist)
+
+
+def _kommazahlen_null(wert):
+    if isinstance(wert, float):
+        return None
+    if isinstance(wert, dict):
+        return {k_: _kommazahlen_null(v_) for k_, v_ in wert.items()}
+    if isinstance(wert, list):
+        return [_kommazahlen_null(v_) for v_ in wert]
+    return wert
+
+
+async def test_null_statt_nicht_endlich(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker,
+                                       caplog: pytest.LogCaptureFixture) -> None:
+    voll = mit_plan(schwimmen=dict(SCHWIMMEN), clim8zone=json.loads(json.dumps(C8Z_FIRMA)))
+    await _einrichten(hass, eintrag, aioclient_mock, _kommazahlen_null(voll))
+    assert eintrag.state is ConfigEntryState.LOADED
+    fehler = [r_.getMessage() for r_ in caplog.records if r_.levelname in ("ERROR", "CRITICAL")]
+    assert fehler == []
+    assert hass.states.get("sensor.mein_spa_wassertemperatur").state == STATE_UNKNOWN
+    assert hass.states.get("climate.mein_spa").attributes["min_temp"] == 10.0 and hass.states.get("climate.mein_spa").attributes["max_temp"] == 40.0
+    await _naechster_abruf(hass)
+    assert [r_.getMessage() for r_ in caplog.records if r_.levelname in ("ERROR", "CRITICAL")] == []

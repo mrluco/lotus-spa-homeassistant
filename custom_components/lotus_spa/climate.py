@@ -78,12 +78,14 @@ class LotusThermostat(LotusEntitaet, ClimateEntity):
     @property
     def min_temp(self) -> float:
         bereich = self.daten.get("soll_bereich")
-        return float(bereich[0]) if isinstance(bereich, list) and len(bereich) == 2 else SOLL_MIN_VORGABE
+        wert = _zahl(bereich[0]) if isinstance(bereich, list) and len(bereich) == 2 else None
+        return SOLL_MIN_VORGABE if wert is None else wert
 
     @property
     def max_temp(self) -> float:
         bereich = self.daten.get("soll_bereich")
-        return float(bereich[1]) if isinstance(bereich, list) and len(bereich) == 2 else SOLL_MAX_VORGABE
+        wert = _zahl(bereich[1]) if isinstance(bereich, list) and len(bereich) == 2 else None
+        return SOLL_MAX_VORGABE if wert is None else wert
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         if (wert := kwargs.get(ATTR_TEMPERATURE)) is None:
