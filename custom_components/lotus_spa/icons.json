@@ -368,6 +368,13 @@
       },
       "schwimmen": {
         "default": "mdi:swim"
+      },
+      "farblicht_alle": {
+        "default": "mdi:lightbulb-group",
+        "state": {
+          "on": "mdi:lightbulb-group",
+          "off": "mdi:lightbulb-group-off"
+        }
       }
     },
     "time": {
@@ -433,6 +440,13 @@
           "on": "mdi:lightbulb-on",
           "off": "mdi:lightbulb-off"
         }
+      },
+      "farblicht": {
+        "default": "mdi:palette",
+        "state": {
+          "on": "mdi:palette",
+          "off": "mdi:palette-outline"
+        }
       }
     },
     "number": {
@@ -453,6 +467,16 @@
       },
       "schwimmzeit": {
         "default": "mdi:timer-outline"
+      }
+    },
+    "media_player": {
+      "musik": {
+        "default": "mdi:music",
+        "state": {
+          "off": "mdi:music-off",
+          "playing": "mdi:music",
+          "paused": "mdi:pause-circle-outline"
+        }
       }
     }
   }

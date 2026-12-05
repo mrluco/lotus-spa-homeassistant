@@ -231,6 +231,9 @@
             "name": "Höchststufe"
           }
         }
+      },
+      "farblicht_alle": {
+        "name": "Farblicht alle Zonen"
       }
     },
     "sensor": {
@@ -504,6 +507,38 @@
       },
       "schwimmzeit": {
         "name": "Schwimmzeit"
+      }
+    },
+    "light": {
+      "farblicht": {
+        "name": "Farblicht {zone}",
+        "state_attributes": {
+          "text": {
+            "name": "Zustand"
+          },
+          "stufe_prozent": {
+            "name": "Helligkeitsstufe"
+          }
+        }
+      }
+    },
+    "media_player": {
+      "musik": {
+        "name": "Musik",
+        "state_attributes": {
+          "lautstaerke": {
+            "name": "Lautstärke"
+          },
+          "lautstaerke_max": {
+            "name": "Lautstärke höchstens"
+          },
+          "wiim": {
+            "name": "WiiM"
+          },
+          "wiim_stand": {
+            "name": "WiiM Stand"
+          }
+        }
       }
     }
   },

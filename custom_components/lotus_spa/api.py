@@ -90,6 +90,17 @@ class LotusApi:
     async def befehl(self, geraet: str, was: str, **werte: Any) -> dict[str, Any]:
         return await self._anfrage("POST", "befehl", {"geraet": geraet, "was": was, **werte})
 
+    async def bild(self, geraet: str, **auswahl: str) -> tuple[bytes | None, str | None]:
+        try:
+            async with asyncio.timeout(ZEITLIMIT_S):
+                antwort = await self._sitzung.async_request("GET", f"{API_URL}/bild", params={"geraet": geraet, **auswahl}, headers=dict(self._kopf))
+                typ = str(antwort.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                if antwort.status != 200 or not typ.startswith("image/"):
+                    return None, None
+                return await antwort.read(), typ
+        except (ClientError, TimeoutError, OAuth2TokenRequestBaseError, ValueError):
+            return None, None
+
 
 async def auswerten(antwort: ClientResponse) -> dict[str, Any]:
     try:

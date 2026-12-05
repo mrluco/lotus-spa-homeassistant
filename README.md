@@ -24,7 +24,7 @@
 
 ## Was du mit dem Abo bekommst
 
-- **Bedienen:** Wunschtemperatur, Badewarm, Heizmodus, Pumpen, Blower und Licht, Urlaubsmodus, Absenkung und Abendlicht. Eine Pumpe mit zwei Stufen bietet „Niedrig“ und „Hoch“.
+- **Bedienen:** Wunschtemperatur, Badewarm, Heizmodus, Pumpen, Blower und Licht, Urlaubsmodus, Absenkung und Abendlicht; Farblicht je Zone und die Musikanlage mit WiiM, wo dein Spa sie hat. Eine Pumpe mit zwei Stufen bietet „Niedrig“ und „Hoch“.
 - **Sehen:** Wassertemperatur, Außentemperatur, Filterung, Meldungen mit dem Text aus der App, „Warm etwa (geschätzt)“ beim Aufheizen.
 - **Planen:** Badezeiten, Filterzeiten und Solar-Betriebsart. Eine Änderung in Home Assistant ist dieselbe wie in der App.
 - **Pflegen:** Pflegelauf mit Dauer, Wartungspause, Wartungsaufgaben mit Termin und Knopf „erledigt“.
@@ -44,6 +44,8 @@ Ohne Abo zeigt Home Assistant deinen Spa als „nicht verfügbar“ und unter Ei
 | Badewarm | die Temperatur für die Badezeiten, solange Lotus die Temperatur regelt; dieselbe Zahl wie in der Inbetriebnahme der App |
 | Pumpen und Blower | an und aus; eine Pumpe mit zwei Stufen bietet „Niedrig“ und „Hoch“ an (Einschalten = erste Stufe) |
 | Licht | an und aus |
+| Farblicht (Chromazon3) | je Zone ein Licht wie die Kachel der App: an und aus, eine der acht Farben, acht Helligkeitsstufen, die Programme Farbrad, Party und Lounge als Effekt; dazu der Schalter „Farblicht alle Zonen“ |
+| Musik | die Musikanlage deines Spas als Medienplayer: an und aus, Quelle Bluetooth oder WiiM (Line), Lautstärke 0–24 als Regler, Stumm, Play, Pause, Titel vor und zurück; mit WiiM Titel, Künstler und Cover, die Favoriten des WiiM als Quellen (Pause hält den WiiM an und schaltet die Musikanlage aus, wie in der App) |
 | Heizmodus | die Modi deiner Steuerung, wie in der App; auch am Thermostat als Voreinstellung |
 | Schwimmen, Schwimmprogramm, Schwimmstufe, Belastung, Schwimmzeit | die Gegenstromanlage starten und beenden und die Auswahl wie in der Schwimmkarte der App; eine in der App festgelegte Höchststufe gilt auch hier |
 | Wärmepumpe | der Modus deiner Wärmepumpe wie in der App, zum Beispiel Eco Heat, Smart Heat oder Elektro; nur an Spas, an denen die App ihn schalten lässt; schaltest du den Modus mit einer eigenen Automation, lass in der App „Boost mit Sonne“ aus, sonst stellen zwei Automatiken am selben Modus |
@@ -110,7 +112,7 @@ Trennen kannst du die Verbindung jederzeit in der Lotus-App unter Konto › Home
 
 ## Datenschutz
 
-Home Assistant speichert kein Passwort, nur einen Schlüssel, den Lotus ausstellt und den du jederzeit widerrufen kannst. Übertragen werden nur die Werte und Befehle deiner eigenen Anlagen, auf Abruf deines Home Assistant: einmal pro Minute und kurz nach einem Befehl.
+Home Assistant speichert kein Passwort, nur einen Schlüssel, den Lotus ausstellt und den du jederzeit widerrufen kannst. Übertragen werden nur die Werte und Befehle deiner eigenen Anlagen, auf Abruf deines Home Assistant: einmal pro Minute und kurz nach einem Befehl. Auch das Cover lädt dein Home Assistant über Lotus, nie direkt bei einem Radio- oder Musikdienst.
 
 ## Die Lotus-App
 

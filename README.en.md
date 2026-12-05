@@ -24,7 +24,7 @@
 
 ## What you get with the subscription
 
-- **Control:** target temperature, bath-warm, heating mode, pumps, blowers and light, vacation mode, setback and evening light. A two-speed pump offers low and high.
+- **Control:** target temperature, bath-warm, heating mode, pumps, blowers and light, vacation mode, setback and evening light; colour light per zone and the sound system with WiiM where your spa has them. A two-speed pump offers low and high.
 - **Heat pump:** the mode of your heat pump as in the app, for example Eco Heat, Smart Heat or Electric; only on spas where the app lets you switch it. If you switch the mode with your own automation, leave "Solar boost" off in the app, otherwise two automations set the same mode. With a Clim8Zone heat pump: what it is doing right now (heating, defrosting, taking a break, fault, off, ready), plus heat pump mode, heating element and heat pump speed as in the app, selectable where the app lets you switch them, otherwise shown. With the subscription also the readings (water in and out, difference, air, fan, compressor, defrosts today, last message) as diagnostics, exactly as the app shows them to you.
 - **Status:** water temperature, outdoor temperature, filtering, messages with the text from the app, "Warm by about (estimated)" while heating up, the same time as in the app.
 - **Schedules:** bathing times, filter times and solar mode. A change in Home Assistant is the same as in the app.
@@ -63,7 +63,7 @@ You can disconnect at any time in the Lotus app under Account › Home Assistant
 
 ## Privacy
 
-Home Assistant stores no password, only a key issued by Lotus that you can revoke at any time. Only the values and commands of your own spas are transferred when your Home Assistant asks: once a minute and shortly after a command.
+Home Assistant stores no password, only a key issued by Lotus that you can revoke at any time. Only the values and commands of your own spas are transferred when your Home Assistant asks: once a minute and shortly after a command. Cover art also comes through Lotus, never directly from a radio or music service.
 
 ## The Lotus app
 

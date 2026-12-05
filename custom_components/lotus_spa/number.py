@@ -155,7 +155,7 @@ class LotusSchwimmzeit(LotusEntitaet, NumberEntity):
     _attr_translation_key = "schwimmzeit"
     _attr_native_unit_of_measurement = "min"
     _attr_native_min_value = 1.0
-    _attr_native_max_value = 59.0
+    _attr_native_max_value = 60.0
     _attr_native_step = 1.0
     _attr_mode = NumberMode.BOX
 

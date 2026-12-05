@@ -200,7 +200,7 @@ async def test_geraeteinfo(hass: HomeAssistant, eintrag: MockConfigEntry, aiocli
 
     await _einrichten(hass, eintrag, aioclient_mock)
     geraet = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, GERAET), eintrag.entry_id)
-    assert geraet.name == "Mein Spa" and geraet.manufacturer == "Lotus" and geraet.model == "Whirlpool" and geraet.sw_version == VERSION and VERSION == "0.3.15"
+    assert geraet.name == "Mein Spa" and geraet.manufacturer == "Lotus" and geraet.model == "Whirlpool" and geraet.sw_version == VERSION and VERSION == "0.4.0"
     assert geraet.configuration_url == "https://app.lotusswimspa.de/a/musterspa/spa1/"
 
 
@@ -398,7 +398,7 @@ async def test_schwimmen(hass: HomeAssistant, eintrag: MockConfigEntry, aioclien
     assert hass.states.get("select.mein_spa_schwimmstufe").attributes["options"] == ["1", "2", "3", "4"]
     assert hass.states.get("select.mein_spa_belastung_beim_schwimmen").state == "Schwer"
     assert float(hass.states.get("number.mein_spa_schwimmzeit").state) == 20.0
-    assert hass.states.get("number.mein_spa_schwimmzeit").attributes["max"] == 59 and hass.states.get("number.mein_spa_schwimmzeit").attributes["min"] == 1
+    assert hass.states.get("number.mein_spa_schwimmzeit").attributes["max"] == 60 and hass.states.get("number.mein_spa_schwimmzeit").attributes["min"] == 1
     await hass.services.async_call("select", "select_option", {"entity_id": "select.mein_spa_schwimmstufe", "option": "3"}, blocking=True)
     assert _befehle(aioclient_mock) == []
     await hass.services.async_call("select", "select_option", {"entity_id": "select.mein_spa_schwimmstufe", "option": "2"}, blocking=True)
@@ -691,6 +691,21 @@ async def test_box(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock
     signal = er.async_get(hass).async_get_entity_id("sensor", DOMAIN, f"{GERAET}_box_signal")
     assert signal is not None and er.async_get(hass).async_get(signal).disabled_by is er.RegistryEntryDisabler.INTEGRATION
     assert er.async_get(hass).async_get_entity_id("sensor", DOMAIN, f"{GERAET}_box_start") is None
+
+
+async def test_box_spaeter_zugeordnet(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker) -> None:
+    await _einrichten(hass, eintrag, aioclient_mock)
+    register = er.async_get(hass)
+    assert register.async_get_entity_id("binary_sensor", DOMAIN, f"{GERAET}_box_verbindung") is None
+    box = {"id": "a1b2c3d4e5f6a7b8", "verbunden": True, "empfang": "gut", "rssi": -67, "ssid": "Musternetz", "firmware": None, "seit": None}
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(STAND, json=stand_beispiel(box=box))
+    await _naechster_abruf(hass)
+    assert register.async_get_entity_id("binary_sensor", DOMAIN, f"{GERAET}_box_verbindung") is not None, "neu zugeordnete Box ohne Neueinrichtung"
+    assert hass.states.get("binary_sensor.lotus_box_verbindung").state == STATE_ON
+    vorher = sorted(e_.unique_id for e_ in er.async_entries_for_config_entry(register, eintrag.entry_id))
+    await _naechster_abruf(hass)
+    assert sorted(e_.unique_id for e_ in er.async_entries_for_config_entry(register, eintrag.entry_id)) == vorher and len(vorher) == len(set(vorher)), "⚠ nichts doppelt"
 
 
 async def test_ohne_box_keine_box(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker) -> None:

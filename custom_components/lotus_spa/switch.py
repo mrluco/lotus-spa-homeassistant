@@ -10,6 +10,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import LotusConfigEntry, LotusKoordinator
 from .entity import LotusEntitaet, nachlegen, stand_ersetzen
+from .farblicht import farblicht, zonen_normal
 from .schalter import AUS, art, darf, erste_stufe, ist_an, schalter_liste, symbol
 
 PARALLEL_UPDATES = 1
@@ -34,6 +35,8 @@ def finden(koordinator: LotusKoordinator) -> list[SwitchEntity]:
         neu += [LotusEinstellung(koordinator, g_, was) for was in ("urlaubsmodus", "abendlicht", "boost_sonne") if isinstance(daten.get(QUELLE[was]), dict)]
         if (daten.get("schwimmen") or {}).get("darf"):
             neu.append(LotusSchwimmen(koordinator, g_))
+        if farblicht(daten).get("darf") and zonen_normal(farblicht(daten)):
+            neu.append(LotusFarblichtAlle(koordinator, g_))
     return neu
 
 
@@ -195,3 +198,24 @@ class LotusEinstellung(LotusEntitaet, SwitchEntity):
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self.befehl(self.quelle, wahl="aus")
 
+
+class LotusFarblichtAlle(LotusEntitaet, SwitchEntity):
+    _attr_translation_key = "farblicht_alle"
+
+    def __init__(self, koordinator: LotusKoordinator, geraet: str) -> None:
+        super().__init__(koordinator, geraet, "farblicht_alle")
+
+    @property
+    def available(self) -> bool:
+        return super().available and bool(farblicht(self.daten).get("funktionen_da"))
+
+    @property
+    def is_on(self) -> bool | None:
+        an = farblicht(self.daten).get("an")
+        return bool(an) if an is not None else None
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self.befehl("farblicht", art="alle", zone="", wert=1)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self.befehl("farblicht", art="alle", zone="", wert=0)

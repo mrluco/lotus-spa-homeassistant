@@ -78,6 +78,9 @@ def stand_beispiel(**aenderung: Any) -> dict[str, Any]:
         "waermepumpe": None,
         "schwimmen": None,
         "clim8zone": None,
+        "farblicht": None,
+        "musik": None,
+        "wiim": None,
         "entfallen": [],
     }
     konto = aenderung.pop("konto", None)

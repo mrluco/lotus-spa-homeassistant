@@ -231,6 +231,9 @@
             "name": "Highest level"
           }
         }
+      },
+      "farblicht_alle": {
+        "name": "Colour light all zones"
       }
     },
     "sensor": {
@@ -504,6 +507,38 @@
       },
       "schwimmzeit": {
         "name": "Swim time"
+      }
+    },
+    "light": {
+      "farblicht": {
+        "name": "Colour light {zone}",
+        "state_attributes": {
+          "text": {
+            "name": "State"
+          },
+          "stufe_prozent": {
+            "name": "Brightness step"
+          }
+        }
+      }
+    },
+    "media_player": {
+      "musik": {
+        "name": "Music",
+        "state_attributes": {
+          "lautstaerke": {
+            "name": "Volume"
+          },
+          "lautstaerke_max": {
+            "name": "Volume maximum"
+          },
+          "wiim": {
+            "name": "WiiM"
+          },
+          "wiim_stand": {
+            "name": "WiiM state"
+          }
+        }
       }
     }
   },
