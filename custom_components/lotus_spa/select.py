@@ -61,14 +61,18 @@ class LotusHeizmodus(LotusEntitaet, SelectEntity):
         return [heizmodus_text(m_) for m_ in heizmodi(self.daten)]
 
     @property
-    def current_option(self) -> str | None:
+    def _gemeldete_option(self) -> str | None:
         return heizmodus_aktiv(self.daten)
+
+    @property
+    def current_option(self) -> str | None:
+        return self.erwartet("option", self._gemeldete_option)
 
     async def async_select_option(self, option: str) -> None:
         wert = heizmodus_wert(self.daten, option)
         if wert is None:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="unbekannte_stufe", translation_placeholders={"stufe": option})
-        await self.befehl("heizmodus", wahl=wert)
+        await self.befehl("heizmodus", wahl=wert, erwartung={"option": option})
 
 
 class LotusWaermepumpe(LotusEntitaet, SelectEntity):
@@ -87,15 +91,19 @@ class LotusWaermepumpe(LotusEntitaet, SelectEntity):
         return wp_modi(self.daten, WP_MODI)
 
     @property
-    def current_option(self) -> str | None:
+    def _gemeldete_option(self) -> str | None:
         modus = wp_modus(self.daten, WP_MODI)
         return modus if modus in self.options else None
+
+    @property
+    def current_option(self) -> str | None:
+        return self.erwartet("option", self._gemeldete_option)
 
     async def async_select_option(self, option: str) -> None:
         if option not in self.options:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="unbekannte_stufe", translation_placeholders={"stufe": option})
         if option != self.current_option:
-            await self.befehl("waermepumpe_modus", wahl=option.upper())
+            await self.befehl("waermepumpe_modus", wahl=option.upper(), erwartung={"option": option})
 
 
 class LotusC8zWahl(LotusEntitaet, SelectEntity):
@@ -115,14 +123,18 @@ class LotusC8zWahl(LotusEntitaet, SelectEntity):
         return c8z_optionen(self.daten, self.was, C8Z_WAHL[self.was])
 
     @property
-    def current_option(self) -> str | None:
+    def _gemeldete_option(self) -> str | None:
         return c8z_aktiv(self.daten, self.was, C8Z_WAHL[self.was])
+
+    @property
+    def current_option(self) -> str | None:
+        return self.erwartet("option", self._gemeldete_option)
 
     async def async_select_option(self, option: str) -> None:
         if option not in self.options:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="unbekannte_stufe", translation_placeholders={"stufe": option})
         if option != self.current_option:
-            await self.befehl(C8Z_BEFEHL[self.was], wahl=option)
+            await self.befehl(C8Z_BEFEHL[self.was], wahl=option, erwartung={"option": option})
 
 
 class LotusSchwimmwahl(LotusEntitaet, SelectEntity):
@@ -152,16 +164,20 @@ class LotusSchwimmwahl(LotusEntitaet, SelectEntity):
         return [text for _, text in self._paare]
 
     @property
-    def current_option(self) -> str | None:
+    def _gemeldete_option(self) -> str | None:
         aktiv = str(self._stand.get(self.was) if self._stand.get(self.was) is not None else "")
         return next((text for wert, text in self._paare if wert == aktiv), None)
+
+    @property
+    def current_option(self) -> str | None:
+        return self.erwartet("option", self._gemeldete_option)
 
     async def async_select_option(self, option: str) -> None:
         wert = next((wert for wert, text in self._paare if text == option), None)
         if wert is None:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="unbekannte_stufe", translation_placeholders={"stufe": option})
         if option != self.current_option:
-            await self.befehl("schwimm_wahl", **{self.was: int(wert) if self.was == "stufe" else wert})
+            await self.befehl("schwimm_wahl", **{self.was: int(wert) if self.was == "stufe" else wert}, erwartung={"option": option})
 
 
 class LotusPflegelauf(LotusEntitaet, SelectEntity):
@@ -184,11 +200,15 @@ class LotusPflegelauf(LotusEntitaet, SelectEntity):
         return [PFLEGELAUF_AUS, *(str(z_["wert"]) for z_ in (self._stand.get("zwecke") or []) if isinstance(z_, dict) and z_.get("wert"))]
 
     @property
-    def current_option(self) -> str | None:
+    def _gemeldete_option(self) -> str | None:
         if not self._stand.get("laeuft"):
             return PFLEGELAUF_AUS
         zweck = str(self._stand.get("zweck") or "")
         return zweck if zweck in self.options else None
+
+    @property
+    def current_option(self) -> str | None:
+        return self.erwartet("option", self._gemeldete_option)
 
     @property
     def extra_state_attributes(self) -> dict[str, int]:
@@ -197,11 +217,11 @@ class LotusPflegelauf(LotusEntitaet, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         if option == PFLEGELAUF_AUS:
             if self._stand.get("laeuft"):
-                await self.befehl("pflegelauf", beenden=True)
+                await self.befehl("pflegelauf", beenden=True, erwartung={"option": option})
             return
         if option not in self.options:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="unbekannte_stufe", translation_placeholders={"stufe": option})
-        await self.befehl("pflegelauf", zweck=option)
+        await self.befehl("pflegelauf", zweck=option, erwartung={"option": option})
 
 
 class LotusSolarBetriebsart(LotusEntitaet, SelectEntity):
@@ -223,15 +243,19 @@ class LotusSolarBetriebsart(LotusEntitaet, SelectEntity):
         return [str(m_["wert"]) for m_ in (self._stand.get("modi") or []) if isinstance(m_, dict) and m_.get("wert") in SOLAR_MODI]
 
     @property
-    def current_option(self) -> str | None:
+    def _gemeldete_option(self) -> str | None:
         modus = str(self._stand.get("modus") or "")
         return modus if modus in self.options else None
+
+    @property
+    def current_option(self) -> str | None:
+        return self.erwartet("option", self._gemeldete_option)
 
     async def async_select_option(self, option: str) -> None:
         if option not in self.options:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="unbekannte_stufe", translation_placeholders={"stufe": option})
         if option != self.current_option:
-            await self.befehl("solar_modus", modus=option)
+            await self.befehl("solar_modus", modus=option, erwartung={"option": option})
 
 
 class LotusPflegelaufDauer(LotusEntitaet, SelectEntity):
@@ -254,15 +278,19 @@ class LotusPflegelaufDauer(LotusEntitaet, SelectEntity):
         return [str(int(m_)) for m_ in (self._stand.get("dauern") or [])]
 
     @property
-    def current_option(self) -> str | None:
+    def _gemeldete_option(self) -> str | None:
         dauer = str(self._stand.get("dauer") or "")
         return dauer if dauer in self.options else None
+
+    @property
+    def current_option(self) -> str | None:
+        return self.erwartet("option", self._gemeldete_option)
 
     async def async_select_option(self, option: str) -> None:
         if option not in self.options:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="unbekannte_stufe", translation_placeholders={"stufe": option})
         if option != self.current_option:
-            await self.befehl("pflegelauf_dauer", minuten=int(option))
+            await self.befehl("pflegelauf_dauer", minuten=int(option), erwartung={"option": option})
 
 
 class LotusAbsenkungModus(LotusEntitaet, SelectEntity):
@@ -277,12 +305,16 @@ class LotusAbsenkungModus(LotusEntitaet, SelectEntity):
         return super().available and str((self.daten.get("absenkung") or {}).get("modus") or "") in self._attr_options
 
     @property
-    def current_option(self) -> str | None:
+    def _gemeldete_option(self) -> str | None:
         modus = str((self.daten.get("absenkung") or {}).get("modus") or "")
         return modus if modus in self._attr_options else None
+
+    @property
+    def current_option(self) -> str | None:
+        return self.erwartet("option", self._gemeldete_option)
 
     async def async_select_option(self, option: str) -> None:
         if option not in self._attr_options:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="unbekannte_stufe", translation_placeholders={"stufe": option})
-        await self.befehl("absenkung", wahl=option)
+        await self.befehl("absenkung", wahl=option, erwartung={"option": option})
 

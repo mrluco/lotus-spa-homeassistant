@@ -61,7 +61,7 @@ class LotusThermostat(LotusEntitaet, ClimateEntity):
 
     @property
     def native_target_temperature(self) -> float | None:
-        return _zahl(self.daten.get("soll"))
+        return self.erwartet("soll", _zahl(self.daten.get("soll")))
 
     @property
     def current_temperature(self) -> float | None:
@@ -90,7 +90,7 @@ class LotusThermostat(LotusEntitaet, ClimateEntity):
     async def async_set_temperature(self, **kwargs: Any) -> None:
         if (wert := kwargs.get(ATTR_TEMPERATURE)) is None:
             return
-        await self.befehl("soll", wert=round(float(wert) * 2) / 2)
+        await self.befehl("soll", wert=round(float(wert) * 2) / 2, erwartung={"soll": round(float(wert) * 2) / 2})
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         if hvac_mode != HVACMode.HEAT:

@@ -100,7 +100,9 @@ async def test_ohne_recht(hass: HomeAssistant, eintrag: MockConfigEntry, aioclie
     assert not any(e_.startswith(("light.mein_spa_farblicht", "media_player.", "switch.mein_spa_farblicht")) for e_ in alle), alle
 
 
-async def test_musik_line(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker) -> None:
+async def test_musik_line(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch) -> None:
+    uhr = {"jetzt": 1000.0}
+    monkeypatch.setattr("custom_components.lotus_spa.entity.time.monotonic", lambda: uhr["jetzt"])
     await _einrichten(hass, eintrag, aioclient_mock, stand_beispiel(musik=musik()))
     m = hass.states.get("media_player.mein_spa_musik")
     assert m.state == "on" and m.attributes["volume_level"] == 0.5 and m.attributes["is_volume_muted"] is False
@@ -126,6 +128,10 @@ async def test_musik_line(hass: HomeAssistant, eintrag: MockConfigEntry, aioclie
     await _naechster_abruf(hass)
     assert hass.states.get("media_player.mein_spa_musik").state == "off"
     aioclient_mock.clear_requests(); aioclient_mock.get(STAND, json=stand_beispiel(musik=musik(quelle=1, bt_verbunden=True, titel="Blue Moon", kuenstler="Probe", wiedergabe=1)))
+    await _naechster_abruf(hass)
+    assert hass.states.get("media_player.mein_spa_musik").state == "playing", \
+        "-kp0j96 Nachtrag 3 ⑥: die Erwartungen je Feld bleiben 15 s — „Play“ von eben gilt noch, auch nach „Aus“ (vorher ersetzte „Aus“ alles)"
+    uhr["jetzt"] += 16
     await _naechster_abruf(hass)
     m = hass.states.get("media_player.mein_spa_musik")
     assert m.state == "paused" and m.attributes["media_title"] == "Blue Moon" and m.attributes["media_artist"] == "Probe" and m.attributes["source"] == "Bluetooth"
@@ -213,3 +219,101 @@ async def test_musik_bild_abgelehnt(hass: HomeAssistant, eintrag: MockConfigEntr
         antwort = await client.get(bild1)
         assert antwort.status != 200
     assert _bildabrufe(aioclient_mock) == [{"geraet": GERAET, "t": "aktuell", "v": V1}]
+
+
+SENDER_MIT_LOGO = [{"nummer": 1, "name": "Radio Paradise", "bild": f"api/wiim/bild?f=1&v={V1}"}, {"nummer": 2, "name": "Jazz24", "bild": f"api/wiim/bild?f=2&v={V2}"},
+                   {"nummer": 3, "name": "Abendplaylist"}]
+PROXY = "/api/media_player_proxy/media_player.mein_spa_musik/browse_media/channel/"
+
+
+def _logos(aioclient_mock: AiohttpClientMocker) -> None:
+    aioclient_mock.get(BILD, params={"geraet": GERAET, "f": "1", "v": V1}, content=b"\x89PNG-logo-eins", headers={"Content-Type": "image/png"})
+    aioclient_mock.get(BILD, params={"geraet": GERAET, "f": "2", "v": V2}, content=b"\xff\xd8-logo-zwei", headers={"Content-Type": "image/jpeg"})
+    aioclient_mock.get(BILD, params={"geraet": GERAET, "f": "1", "v": V2}, content=b"\x89PNG-logo-neu", headers={"Content-Type": "image/png"})
+
+
+async def _browse(hass: HomeAssistant, hass_ws_client) -> dict:
+    ws = await hass_ws_client(hass)
+    await ws.send_json({"id": 1, "type": "media_player/browse_media", "entity_id": "media_player.mein_spa_musik"})
+    return await ws.receive_json()
+
+
+async def test_medienbrowser_senderlogos(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker, hass_client, hass_ws_client) -> None:
+    _bilder(aioclient_mock); _logos(aioclient_mock)
+    await _einrichten(hass, eintrag, aioclient_mock, stand_beispiel(musik=musik(), wiim=wiim(presets=SENDER_MIT_LOGO)))
+    m = hass.states.get("media_player.mein_spa_musik")
+    fav = m.attributes["favoriten"]
+    assert [f_["name"] for f_ in fav] == ["Radio Paradise", "Jazz24", "Abendplaylist"] and fav[2]["bild"] is None
+    assert fav[0]["bild"].startswith(PROXY + "1?") and f"media_image_id={V1}" in fav[0]["bild"] and fav[1]["bild"].startswith(PROXY + "2?")
+    assert not any(("http" in str(w_) or "tunein" in str(w_)) for w_ in m.attributes.values())
+    assert m.attributes["source_list"] == ["Bluetooth", "WiiM", "Radio Paradise", "Jazz24", "Abendplaylist"]
+    antwort = await _browse(hass, hass_ws_client)
+    assert antwort["success"], antwort
+    wurzel = antwort["result"]
+    assert wurzel["title"] == "WiiM Pro" and wurzel["media_content_type"] == "favoriten" and wurzel["can_expand"] and not wurzel["can_play"]
+    kinder = wurzel["children"]
+    assert [k_["title"] for k_ in kinder] == ["Radio Paradise", "Jazz24", "Abendplaylist"]
+    assert all(k_["can_play"] and not k_["can_expand"] and k_["media_content_type"] == "channel" and k_["media_class"] == "channel" for k_ in kinder)
+    assert [k_["media_content_id"] for k_ in kinder] == ["1", "2", "3"]
+    assert kinder[0]["thumbnail"] == fav[0]["bild"] and kinder[1]["thumbnail"] == fav[1]["bild"] and kinder[2]["thumbnail"] is None
+    client = await hass_client()
+    for _ in range(2):
+        a1 = await client.get(kinder[0]["thumbnail"])
+        assert a1.status == 200 and await a1.read() == b"\x89PNG-logo-eins" and a1.content_type == "image/png"
+    a2 = await client.get(kinder[1]["thumbnail"])
+    assert a2.status == 200 and await a2.read() == b"\xff\xd8-logo-zwei" and a2.content_type == "image/jpeg"
+    assert _bildabrufe(aioclient_mock) == [{"geraet": GERAET, "f": "1", "v": V1}, {"geraet": GERAET, "f": "2", "v": V2}]
+    a3 = await client.get(PROXY + "3")
+    assert a3.status == 404
+    a4 = await client.get(PROXY + f"1?media_image_id={V2}")
+    assert a4.status == 404
+    assert _bildabrufe(aioclient_mock) == [{"geraet": GERAET, "f": "1", "v": V1}, {"geraet": GERAET, "f": "2", "v": V2}]
+    await hass.services.async_call("media_player", "play_media", {"entity_id": "media_player.mein_spa_musik", "media_content_type": "channel", "media_content_id": "2"}, blocking=True)
+    assert _befehle(aioclient_mock)[-1] == {"geraet": GERAET, "was": "wiim", "art": "preset", "wert": 2}
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call("media_player", "play_media", {"entity_id": "media_player.mein_spa_musik", "media_content_type": "channel", "media_content_id": "9"}, blocking=True)
+    assert len(_befehle(aioclient_mock)) == 1
+    aioclient_mock.clear_requests(); _bilder(aioclient_mock); _logos(aioclient_mock)
+    neu = [dict(SENDER_MIT_LOGO[0], bild=f"api/wiim/bild?f=1&v={V2}")] + SENDER_MIT_LOGO[1:]
+    aioclient_mock.get(STAND, json=stand_beispiel(musik=musik(), wiim=wiim(presets=neu)))
+    await _naechster_abruf(hass)
+    fav2 = hass.states.get("media_player.mein_spa_musik").attributes["favoriten"]
+    assert fav2[0]["bild"] != fav[0]["bild"] and f"media_image_id={V2}" in fav2[0]["bild"] and fav2[1]["bild"] == fav[1]["bild"]
+    alt = await client.get(fav[0]["bild"])
+    assert alt.status == 404
+    frisch = await client.get(fav2[0]["bild"])
+    assert frisch.status == 200 and await frisch.read() == b"\x89PNG-logo-neu"
+    assert _bildabrufe(aioclient_mock) == [{"geraet": GERAET, "f": "1", "v": V2}]
+
+
+@pytest.mark.parametrize("stand_wiim", [
+    {"darf": False, "presets": SENDER_MIT_LOGO},
+    {"presets": [{"nummer": 1, "name": "Radio Paradise", "bild": "https://cdn-profiles.tunein.com/s1234/images/logoq.png"}]},
+    {"presets": [{"nummer": 1, "name": "Radio Paradise", "bild": f"api/wiim/bild?f=2&v={V1}"}]},
+    {"presets": [{"nummer": 1, "name": "Radio Paradise", "bild": f"api/wiim/bild?f=1&v={V1}&x=https://evil.example"}]},
+    {"presets": [{"nummer": 1, "name": "Radio Paradise", "bild": f"api/wiim/bild?t=aktuell&v={V1}"}]},
+])
+async def test_medienbrowser_ohne_logo(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker, hass_client, hass_ws_client, stand_wiim: dict) -> None:
+    _logos(aioclient_mock)
+    await _einrichten(hass, eintrag, aioclient_mock, stand_beispiel(musik=musik(), wiim=wiim(**stand_wiim)))
+    m = hass.states.get("media_player.mein_spa_musik")
+    fav = m.attributes["favoriten"]
+    assert [f_["name"] for f_ in fav] == [p_["name"] for p_ in stand_wiim["presets"]] and all(f_["bild"] is None for f_ in fav)
+    assert not any(("http" in str(w_) or "tunein" in str(w_) or "evil" in str(w_)) for w_ in m.attributes.values())
+    antwort = await _browse(hass, hass_ws_client)
+    assert antwort["success"] and all(k_["thumbnail"] is None for k_ in antwort["result"]["children"])
+    client = await hass_client()
+    assert (await client.get(PROXY + f"1?media_image_id={V1}")).status == 404
+    assert _bildabrufe(aioclient_mock) == []
+    assert m.attributes["source_list"] == ["Bluetooth", "WiiM"] + [p_["name"] for p_ in stand_wiim["presets"]]
+
+
+async def test_medienbrowser_ohne_wiim(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker, hass_ws_client) -> None:
+    await _einrichten(hass, eintrag, aioclient_mock, stand_beispiel(musik=musik()))
+    m = hass.states.get("media_player.mein_spa_musik")
+    assert m.attributes["favoriten"] is None and m.attributes["source_list"] == ["Bluetooth", "Line (Aux)"]
+    antwort = await _browse(hass, hass_ws_client)
+    assert not antwort["success"]
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call("media_player", "play_media", {"entity_id": "media_player.mein_spa_musik", "media_content_type": "channel", "media_content_id": "1"}, blocking=True)
+    assert _befehle(aioclient_mock) == []

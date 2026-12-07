@@ -81,7 +81,13 @@ class LotusFarblichtZone(LotusEntitaet, LightEntity):
     @property
     def is_on(self) -> bool:
         z = self._zone
-        return bool(z) and not z.get("aus") and int(z.get("helligkeit") or 0) > 0
+        if not z:
+            return False
+        aus = bool(z.get("aus"))
+        erwartet = bool(self.erwartet("aus", aus))
+        if erwartet != aus:
+            return not erwartet
+        return not aus and int(z.get("helligkeit") or 0) > 0
 
     @property
     def brightness(self) -> int | None:
@@ -123,7 +129,7 @@ class LotusFarblichtZone(LotusEntitaet, LightEntity):
             await self.befehl("farblicht", art="helligkeit", zone=self.zone, wert=helligkeit_stufe(fl, int(kwargs[ATTR_BRIGHTNESS])))
             gesendet = True
         if not gesendet:
-            await self.befehl("farblicht", art="zone_an", zone=self.zone, wert=1)
+            await self.befehl("farblicht", art="zone_an", zone=self.zone, wert=1, erwartung={"aus": False})
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.befehl("farblicht", art="zone_aus", zone=self.zone, wert=0)
+        await self.befehl("farblicht", art="zone_aus", zone=self.zone, wert=0, erwartung={"aus": True})

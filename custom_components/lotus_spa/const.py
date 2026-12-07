@@ -15,12 +15,13 @@ CLIENT_ID: Final = "lotus-spa-homeassistant"
 
 ABFRAGE: Final = timedelta(seconds=60)
 ABFRAGE_OHNE_ABO: Final = timedelta(minutes=5)
+ERWARTUNG_S: Final = 15.0
 
 HINWEIS_ABO: Final = "abo_noetig"
 
 PFLEGELAUF_AUS: Final = "aus"
 
-VERSION: Final = "0.4.0"
+VERSION: Final = "0.4.1"
 HERSTELLER: Final = "Lotus"
 
 LESEN_AN_AUS: Final = {
@@ -48,7 +49,7 @@ HINWEIS_ABLAUF: Final = "abo_ablauf"
 HINWEIS_ZAHLUNG: Final = "zahlung"
 HINWEIS_ABO_FUNKTIONEN: Final = "abo_noetig_funktionen"
 HINWEIS_FUNKTIONEN: Final = "abo_funktionen"
-NACHLESEN_S: Final = (2.0, 3.0, 5.0)
+NACHLESEN_S: Final = (2.0, 3.0, 5.0, 6.0)
 ABO_FUNKTIONEN: Final = {
     "de": {"urlaub": "Urlaubsmodus", "absenkung": "Absenkung", "warm_um": "Warm etwa", "wartungspause": "Wartungspause", "badezeiten": "Badezeiten",
            "filterung": "Filterzeiten", "solar": "Heizen mit der Sonne", "verbrauch": "Energie und Kosten"},

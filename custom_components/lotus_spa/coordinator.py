@@ -42,17 +42,24 @@ class LotusKoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self.konto_ohne_abo = False
         self.box_geraete: dict[str, str] = {}
         self._nachlesen_lauf: asyncio.Task[None] | None = None
+        self._nachlesen_nochmal = False
 
     async def nach_befehl(self) -> None:
         await self.async_request_refresh()
         if self._nachlesen_lauf is not None and not self._nachlesen_lauf.done():
-            self._nachlesen_lauf.cancel()
+            self._nachlesen_nochmal = True
+            return
+        self._nachlesen_nochmal = False
         self._nachlesen_lauf = self.config_entry.async_create_background_task(self.hass, self._nachlesen(), f"{DOMAIN}_nachlesen")
 
     async def _nachlesen(self) -> None:
-        for warten in NACHLESEN_S:
-            await asyncio.sleep(warten)
-            await self.async_refresh()
+        while True:
+            for warten in NACHLESEN_S:
+                await asyncio.sleep(warten)
+                await self.async_refresh()
+            if not self._nachlesen_nochmal:
+                return
+            self._nachlesen_nochmal = False
 
     @property
     def _hinweis_id(self) -> str:

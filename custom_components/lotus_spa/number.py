@@ -36,9 +36,9 @@ def finden(koordinator: LotusKoordinator) -> list[NumberEntity]:
     return neu
 
 
-async def senden(entitaet: LotusEntitaet, was: str, **werte: float | int | str) -> None:
+async def senden(entitaet: LotusEntitaet, was: str, erwartung: dict | None = None, **werte: float | int | str) -> None:
     try:
-        await entitaet.befehl(was, **werte)
+        await entitaet.befehl(was, erwartung=erwartung, **werte)
     except ServiceValidationError:
         raise
     except HomeAssistantError as err:
@@ -66,15 +66,19 @@ class LotusGrundlage(LotusEntitaet, NumberEntity):
         return super().available and isinstance(self.daten.get(self.was), dict)
 
     @property
-    def native_value(self) -> float | None:
+    def _gemeldeter_wert(self) -> float | None:
         wert = (self.daten.get(self.was) or {}).get("wert")
         return float(wert) if isinstance(wert, (int, float)) else None
+
+    @property
+    def native_value(self) -> float | None:
+        return self.erwartet("wert", self._gemeldeter_wert)
 
     async def async_set_native_value(self, value: float) -> None:
         if self.native_value is not None and abs(float(value) - self.native_value) < 1e-9:
             return
         wert: float | int = int(round(value)) if self.was == "volumen" else round(float(value), 1)
-        await senden(self, self.was, wert=wert)
+        await senden(self, self.was, erwartung={"wert": float(wert)}, wert=wert)
 
 
 class LotusUrlaubsziel(LotusEntitaet, NumberEntity):
@@ -104,14 +108,18 @@ class LotusUrlaubsziel(LotusEntitaet, NumberEntity):
         return float(self.urlaub.get("oben") or 40.0)
 
     @property
-    def native_value(self) -> float | None:
+    def _gemeldeter_wert(self) -> float | None:
         wert = self.urlaub.get("ziel")
         return float(wert) if isinstance(wert, (int, float)) else None
+
+    @property
+    def native_value(self) -> float | None:
+        return self.erwartet("wert", self._gemeldeter_wert)
 
     async def async_set_native_value(self, value: float) -> None:
         if self.native_value is not None and abs(float(value) - self.native_value) < 1e-9:
             return
-        await senden(self, "urlaub", wahl=f"{float(value):.1f}")
+        await senden(self, "urlaub", erwartung={"wert": float(value)}, wahl=f"{float(value):.1f}")
 
 
 class LotusBadewarm(LotusEntitaet, NumberEntity):
@@ -141,14 +149,18 @@ class LotusBadewarm(LotusEntitaet, NumberEntity):
         return float(self.badewarm.get("oben") or 40.0)
 
     @property
-    def native_value(self) -> float | None:
+    def _gemeldeter_wert(self) -> float | None:
         wert = self.badewarm.get("wert")
         return float(wert) if isinstance(wert, (int, float)) else None
+
+    @property
+    def native_value(self) -> float | None:
+        return self.erwartet("wert", self._gemeldeter_wert)
 
     async def async_set_native_value(self, value: float) -> None:
         if self.native_value is not None and abs(float(value) - self.native_value) < 1e-9:
             return
-        await senden(self, "badewarm", wert=round(float(value) * 2) / 2)
+        await senden(self, "badewarm", erwartung={"wert": round(float(value) * 2) / 2}, wert=round(float(value) * 2) / 2)
 
 
 class LotusSchwimmzeit(LotusEntitaet, NumberEntity):
@@ -167,14 +179,18 @@ class LotusSchwimmzeit(LotusEntitaet, NumberEntity):
         return super().available and bool((self.daten.get("schwimmen") or {}).get("darf"))
 
     @property
-    def native_value(self) -> float | None:
+    def _gemeldeter_wert(self) -> float | None:
         wert = (self.daten.get("schwimmen") or {}).get("minuten")
         return float(wert) if isinstance(wert, (int, float)) else None
+
+    @property
+    def native_value(self) -> float | None:
+        return self.erwartet("wert", self._gemeldeter_wert)
 
     async def async_set_native_value(self, value: float) -> None:
         if self.native_value is not None and abs(float(value) - self.native_value) < 1e-9:
             return
-        await senden(self, "schwimm_wahl", minuten=int(round(float(value))))
+        await senden(self, "schwimm_wahl", erwartung={"wert": float(int(round(float(value))))}, minuten=int(round(float(value))))
 
 
 class LotusAbsenkung(LotusEntitaet, NumberEntity):
@@ -193,12 +209,16 @@ class LotusAbsenkung(LotusEntitaet, NumberEntity):
         return super().available and isinstance((self.daten.get("absenkung") or {}).get("grad"), (int, float))
 
     @property
-    def native_value(self) -> float | None:
+    def _gemeldeter_wert(self) -> float | None:
         wert = (self.daten.get("absenkung") or {}).get("grad")
         return float(wert) if isinstance(wert, (int, float)) else None
+
+    @property
+    def native_value(self) -> float | None:
+        return self.erwartet("wert", self._gemeldeter_wert)
 
     async def async_set_native_value(self, value: float) -> None:
         if self.native_value is not None and abs(float(value) - self.native_value) < 1e-9:
             return
-        await senden(self, "absenkung", wahl=f"{float(value):.1f}")
+        await senden(self, "absenkung", erwartung={"wert": float(value)}, wahl=f"{float(value):.1f}")
 

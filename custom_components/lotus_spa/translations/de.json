@@ -537,6 +537,9 @@
           },
           "wiim_stand": {
             "name": "WiiM Stand"
+          },
+          "favoriten": {
+            "name": "Favoriten"
           }
         }
       }

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import time
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity
@@ -15,7 +14,6 @@ from .schalter import AUS, art, darf, erste_stufe, ist_an, schalter_liste, symbo
 
 PARALLEL_UPDATES = 1
 QUELLE = {"urlaubsmodus": "urlaub", "abendlicht": "abendlicht", "boost_sonne": "boost_sonne"}
-WUNSCH_S = 15.0
 
 
 async def async_setup_entry(hass: HomeAssistant, eintrag: LotusConfigEntry, hinzufuegen: AddConfigEntryEntitiesCallback) -> None:
@@ -47,7 +45,6 @@ class LotusSchaltbar(LotusEntitaet):
         self.titel = titel
         self._attr_name = titel
         self._attr_translation_key = symbol(self._gemeldet)
-        self._wunsch: tuple[str, float] | None = None
 
     @property
     def _gemeldet(self) -> dict[str, Any]:
@@ -56,13 +53,9 @@ class LotusSchaltbar(LotusEntitaet):
     @property
     def schalter(self) -> dict[str, Any]:
         gemeldet = self._gemeldet
-        if self._wunsch is None or not gemeldet:
+        if not gemeldet:
             return gemeldet
-        modus, seit = self._wunsch
-        if time.monotonic() - seit > WUNSCH_S or str(gemeldet.get("aktiv") or AUS).upper() == modus.upper():
-            self._wunsch = None
-            return gemeldet
-        return {**gemeldet, "aktiv": modus}
+        return {**gemeldet, "aktiv": self.erwartet("aktiv", str(gemeldet.get("aktiv") or AUS))}
 
     @property
     def available(self) -> bool:
@@ -73,14 +66,7 @@ class LotusSchaltbar(LotusEntitaet):
         return ist_an(self.schalter)
 
     async def schalten(self, modus: str) -> None:
-        self._wunsch = (modus, time.monotonic())
-        self.async_write_ha_state()
-        try:
-            await self.befehl("schalten", titel=self.titel, modus=modus)
-        except Exception:
-            self._wunsch = None
-            self.async_write_ha_state()
-            raise
+        await self.befehl("schalten", titel=self.titel, modus=modus, erwartung={"aktiv": modus})
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         await self.schalten(erste_stufe(self.schalter))
@@ -112,14 +98,14 @@ class LotusBadeerkennung(LotusEntitaet, SwitchEntity):
 
     @property
     def is_on(self) -> bool:
-        return self.teil in (self._auswahl.get("gewaehlt") or [])
+        return bool(self.erwartet("an", self.teil in (self._auswahl.get("gewaehlt") or [])))
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         gewaehlt = [str(x_) for x_ in (self._auswahl.get("gewaehlt") or []) if str(x_) != self.teil]
-        await self.befehl("badeerkennung", geraete=[*gewaehlt, self.teil])
+        await self.befehl("badeerkennung", geraete=[*gewaehlt, self.teil], erwartung={"an": True})
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.befehl("badeerkennung", geraete=[str(x_) for x_ in (self._auswahl.get("gewaehlt") or []) if str(x_) != self.teil])
+        await self.befehl("badeerkennung", geraete=[str(x_) for x_ in (self._auswahl.get("gewaehlt") or []) if str(x_) != self.teil], erwartung={"an": False})
 
 
 class LotusWartungspause(LotusEntitaet, SwitchEntity):
@@ -134,13 +120,13 @@ class LotusWartungspause(LotusEntitaet, SwitchEntity):
 
     @property
     def is_on(self) -> bool:
-        return bool((self.daten.get("wartungspause") or {}).get("laeuft"))
+        return bool(self.erwartet("an", bool((self.daten.get("wartungspause") or {}).get("laeuft"))))
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self.befehl("wartungspause", an=True)
+        await self.befehl("wartungspause", an=True, erwartung={"an": True})
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.befehl("wartungspause", an=False)
+        await self.befehl("wartungspause", an=False, erwartung={"an": False})
 
 
 class LotusSchwimmen(LotusEntitaet, SwitchEntity):
@@ -159,7 +145,7 @@ class LotusSchwimmen(LotusEntitaet, SwitchEntity):
 
     @property
     def is_on(self) -> bool:
-        return bool(self._stand.get("an"))
+        return bool(self.erwartet("an", bool(self._stand.get("an"))))
 
     @property
     def extra_state_attributes(self) -> dict[str, int]:
@@ -171,10 +157,10 @@ class LotusSchwimmen(LotusEntitaet, SwitchEntity):
         return attribute
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self.befehl("schwimmen", an=True)
+        await self.befehl("schwimmen", an=True, erwartung={"an": True})
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.befehl("schwimmen", an=False)
+        await self.befehl("schwimmen", an=False, erwartung={"an": False})
 
 
 class LotusEinstellung(LotusEntitaet, SwitchEntity):
@@ -190,13 +176,13 @@ class LotusEinstellung(LotusEntitaet, SwitchEntity):
 
     @property
     def is_on(self) -> bool:
-        return bool((self.daten.get(self.quelle) or {}).get("an"))
+        return bool(self.erwartet("an", bool((self.daten.get(self.quelle) or {}).get("an"))))
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self.befehl(self.quelle, wahl="an")
+        await self.befehl(self.quelle, wahl="an", erwartung={"an": True})
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.befehl(self.quelle, wahl="aus")
+        await self.befehl(self.quelle, wahl="aus", erwartung={"an": False})
 
 
 class LotusFarblichtAlle(LotusEntitaet, SwitchEntity):
@@ -212,10 +198,11 @@ class LotusFarblichtAlle(LotusEntitaet, SwitchEntity):
     @property
     def is_on(self) -> bool | None:
         an = farblicht(self.daten).get("an")
+        an = self.erwartet("an", bool(an) if an is not None else None)
         return bool(an) if an is not None else None
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self.befehl("farblicht", art="alle", zone="", wert=1)
+        await self.befehl("farblicht", art="alle", zone="", wert=1, erwartung={"an": True})
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.befehl("farblicht", art="alle", zone="", wert=0)
+        await self.befehl("farblicht", art="alle", zone="", wert=0, erwartung={"an": False})

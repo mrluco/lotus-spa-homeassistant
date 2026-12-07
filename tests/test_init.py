@@ -200,7 +200,7 @@ async def test_geraeteinfo(hass: HomeAssistant, eintrag: MockConfigEntry, aiocli
 
     await _einrichten(hass, eintrag, aioclient_mock)
     geraet = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, GERAET), eintrag.entry_id)
-    assert geraet.name == "Mein Spa" and geraet.manufacturer == "Lotus" and geraet.model == "Whirlpool" and geraet.sw_version == VERSION and VERSION == "0.4.0"
+    assert geraet.name == "Mein Spa" and geraet.manufacturer == "Lotus" and geraet.model == "Whirlpool" and geraet.sw_version == VERSION and VERSION == "0.4.1"
     assert geraet.configuration_url == "https://app.lotusswimspa.de/a/musterspa/spa1/"
 
 
@@ -502,14 +502,15 @@ async def test_wartung_ohne_recht(hass: HomeAssistant, eintrag: MockConfigEntry,
 async def test_schalter_zeigt_sofort(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker,
                                      monkeypatch: pytest.MonkeyPatch) -> None:
     uhr = {"jetzt": 1000.0}
-    monkeypatch.setattr("custom_components.lotus_spa.switch.time.monotonic", lambda: uhr["jetzt"])
+    monkeypatch.setattr("custom_components.lotus_spa.entity.time.monotonic", lambda: uhr["jetzt"])
     await _einrichten(hass, eintrag, aioclient_mock)
     await hass.services.async_call("light", "turn_on", {"entity_id": "light.mein_spa_licht"}, blocking=True)
     await hass.services.async_call("fan", "set_preset_mode", {"entity_id": "fan.mein_spa_pumpe_1", "preset_mode": "Stufe 1"}, blocking=True)
     assert hass.states.get("light.mein_spa_licht").state == STATE_ON
     assert hass.states.get("fan.mein_spa_pumpe_1").state == STATE_ON and hass.states.get("fan.mein_spa_pumpe_1").attributes["preset_mode"] == "Stufe 1"
     uhr["jetzt"] += 10
-    await _naechster_abruf(hass)
+    await eintrag.runtime_data.async_refresh()
+    await hass.async_block_till_done()
     assert hass.states.get("light.mein_spa_licht").state == STATE_ON and hass.states.get("fan.mein_spa_pumpe_1").state == STATE_ON
     uhr["jetzt"] += 6
     await _naechster_abruf(hass)
@@ -911,6 +912,7 @@ async def test_urlaub_absenkung_abendlicht(hass: HomeAssistant, eintrag: MockCon
     await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.mein_spa_abendlicht"}, blocking=True)
     assert _befehle(aioclient_mock) == [
         {"geraet": GERAET, "was": "urlaub", "wahl": "an"}, {"geraet": GERAET, "was": "urlaub", "wahl": "28.0"},
+        {"geraet": GERAET, "was": "urlaub", "wahl": "30.0"},
         {"geraet": GERAET, "was": "absenkung", "wahl": "auto"}, {"geraet": GERAET, "was": "absenkung", "wahl": "3.5"},
         {"geraet": GERAET, "was": "abendlicht", "wahl": "aus"}]
 

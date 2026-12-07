@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from collections.abc import Callable, Iterable
 from typing import Any
 
@@ -8,10 +9,11 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
+
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import LotusAboNoetig, LotusAnmeldungAbgelaufen, LotusFehler, LotusFrost, LotusKeinRecht, LotusNichtGefunden, LotusPlanGrenze, LotusZuOft
-from .const import BASIS_URL, DOMAIN, HERSTELLER, VERSION
+from .const import BASIS_URL, DOMAIN, ERWARTUNG_S, HERSTELLER, VERSION
 from .coordinator import LotusKoordinator
 
 
@@ -63,6 +65,9 @@ def stand_ersetzen(hass: HomeAssistant, plattform: str, unique_id: str) -> None:
 class LotusEntitaet(CoordinatorEntity[LotusKoordinator]):
 
     _attr_has_entity_name = True
+    _erwartung: dict[str, tuple[Any, float, int]] = {}
+    _erwartung_zuletzt: dict[str, int] = {}
+    _erwartung_nr = 0
 
     def __init__(self, koordinator: LotusKoordinator, geraet: str, schluessel: str) -> None:
         super().__init__(koordinator)
@@ -78,6 +83,33 @@ class LotusEntitaet(CoordinatorEntity[LotusKoordinator]):
             configuration_url=f"{BASIS_URL}/a/{anlage}/{spa}/",
             sw_version=VERSION,
         )
+        self._erwartung = {}
+        self._erwartung_zuletzt = {}
+        self._erwartung_nr = 0
+
+    def erwartet(self, feld: str, gemeldet: Any) -> Any:
+        if feld not in self._erwartung:
+            return gemeldet
+        wert, bis, _nr = self._erwartung[feld]
+        if time.monotonic() > bis or _gleich(wert, gemeldet):
+            self._erwartung = {k_: v_ for k_, v_ in self._erwartung.items() if k_ != feld}
+            return gemeldet
+        return wert
+
+    def _erwartung_setzen(self, felder: dict[str, Any]) -> tuple[int, dict[str, tuple[Any, float, int]]]:
+        self._erwartung_nr += 1
+        nr, bis = self._erwartung_nr, time.monotonic() + ERWARTUNG_S
+        vorher = {k_: self._erwartung[k_] for k_ in felder if k_ in self._erwartung}
+        self._erwartung = {**self._erwartung, **{k_: (v_, bis, nr) for k_, v_ in felder.items()}}
+        self._erwartung_zuletzt = {**self._erwartung_zuletzt, **dict.fromkeys(felder, nr)}
+        self.async_write_ha_state()
+        return nr, vorher
+
+    def _erwartung_zuruecknehmen(self, nr: int, vorher: dict[str, tuple[Any, float, int]]) -> None:
+        eigen = {k_ for k_, n_ in self._erwartung_zuletzt.items() if n_ == nr}
+        self._erwartung = {**{k_: v_ for k_, v_ in self._erwartung.items() if k_ not in eigen}, **{k_: v_ for k_, v_ in vorher.items() if k_ in eigen}}
+        self._erwartung_zuletzt = {**{k_: n_ for k_, n_ in self._erwartung_zuletzt.items() if k_ not in eigen}, **{k_: v_[2] for k_, v_ in vorher.items() if k_ in eigen}}
+        self.async_write_ha_state()
 
     def zustand(self, titel: str) -> dict[str, Any]:
         return next((z_ for z_ in (self.daten.get("zustaende") or []) if isinstance(z_, dict) and z_.get("titel") == titel), {})
@@ -93,7 +125,17 @@ class LotusEntitaet(CoordinatorEntity[LotusKoordinator]):
     def available(self) -> bool:
         return super().available and bool(self.daten) and bool(self.daten.get("verbunden"))
 
-    async def befehl(self, was: str, **werte: Any) -> None:
+    async def befehl(self, was: str, erwartung: dict[str, Any] | None = None, **werte: Any) -> None:
+        nr, vorher = self._erwartung_setzen(erwartung) if erwartung else (0, {})
+        try:
+            await self._befehl(was, **werte)
+        except Exception:
+            if nr:
+                self._erwartung_zuruecknehmen(nr, vorher)
+            raise
+        await self.coordinator.nach_befehl()
+
+    async def _befehl(self, was: str, **werte: Any) -> None:
         try:
             antwort = await self.coordinator.api.befehl(self.geraet, was, **werte)
         except LotusAnmeldungAbgelaufen as err:
@@ -119,7 +161,14 @@ class LotusEntitaet(CoordinatorEntity[LotusKoordinator]):
         if antwort.get("ok") is False:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="abgelehnt",
                                      translation_placeholders={"grund": str(antwort.get("fehler") or "-")})
-        await self.coordinator.nach_befehl()
+
+
+def _gleich(erwartet: Any, gemeldet: Any) -> bool:
+    if isinstance(erwartet, str) or isinstance(gemeldet, str):
+        return str(erwartet).upper() == str(gemeldet).upper()
+    if isinstance(erwartet, (int, float)) and isinstance(gemeldet, (int, float)) and not isinstance(erwartet, bool) and not isinstance(gemeldet, bool):
+        return abs(float(erwartet) - float(gemeldet)) < 1e-9
+    return erwartet == gemeldet
 
 
 class LotusBoxEntitaet(LotusEntitaet):
