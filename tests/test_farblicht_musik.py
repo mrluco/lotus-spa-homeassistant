@@ -250,7 +250,7 @@ async def test_medienbrowser_senderlogos(hass: HomeAssistant, eintrag: MockConfi
     antwort = await _browse(hass, hass_ws_client)
     assert antwort["success"], antwort
     wurzel = antwort["result"]
-    assert wurzel["title"] == "WiiM Pro" and wurzel["media_content_type"] == "favoriten" and wurzel["can_expand"] and not wurzel["can_play"]
+    assert wurzel["title"] == "WiiM Pro" and wurzel["media_content_type"] == "favoriten" and wurzel["can_expand"] and not wurzel["can_play"] and wurzel["media_class"] == "directory" and wurzel["children_media_class"] == "directory"
     kinder = wurzel["children"]
     assert [k_["title"] for k_ in kinder] == ["Radio Paradise", "Jazz24", "Abendplaylist"]
     assert all(k_["can_play"] and not k_["can_expand"] and k_["media_content_type"] == "channel" and k_["media_class"] == "channel" for k_ in kinder)

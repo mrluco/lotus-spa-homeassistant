@@ -199,7 +199,7 @@ class LotusMusik(LotusEntitaet, MediaPlayerEntity):
             kinder.append(BrowseMedia(media_class=MediaClass.CHANNEL, media_content_type=MediaType.CHANNEL, media_content_id=str(p_["nummer"]), title=str(p_["name"]),
                                       can_play=True, can_expand=False, thumbnail=self.get_browse_image_url(MediaType.CHANNEL, str(p_["nummer"]), v) if v else None))
         return BrowseMedia(media_class=MediaClass.DIRECTORY, media_content_type=FAVORITEN, media_content_id="", title=str(self._w.get("name") or "WiiM"),
-                           can_play=False, can_expand=True, children=kinder, children_media_class=MediaClass.CHANNEL)
+                           can_play=False, can_expand=True, children=kinder, children_media_class=MediaClass.DIRECTORY)
 
     async def async_get_browse_image(self, media_content_type: MediaType | str, media_content_id: str, media_image_id: str | None = None) -> tuple[bytes | None, str | None]:
         if media_content_type != MediaType.CHANNEL:
