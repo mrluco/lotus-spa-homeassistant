@@ -1,1 +1,5 @@
 pytest-homeassistant-custom-component==0.13.375
+# 22.12.2026: habluetooth 10.0.0 (20.12. 23:27 UTC) hat habluetooth.util.recover_adapter entfernt; die Vorrichtungen von
+# pytest-homeassistant-custom-component 0.13.375 ersetzen genau diese Funktion — seit dem Lauf vom 21.12. brachen alle 138 Tests
+# beim Aufbau ab (grün mit 9.0.0, rot mit 10.0.1). Gilt nur für die Prüfung, die Integration selbst hat keine Abhängigkeiten.
+habluetooth<10
