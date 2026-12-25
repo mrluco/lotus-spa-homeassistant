@@ -1,0 +1,141 @@
+badezeit_anlegen:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lotus_spa
+    tage:
+      required: true
+      selector:
+        select:
+          translation_key: tage
+          options: [alle, werktags, wochenende, mo, di, mi, do, fr, sa, so]
+    beginn:
+      required: true
+      selector:
+        time:
+    ende:
+      required: true
+      selector:
+        time:
+badezeit_entfernen:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lotus_spa
+    tage:
+      required: true
+      selector:
+        select:
+          translation_key: tage
+          options: [alle, werktags, wochenende, mo, di, mi, do, fr, sa, so]
+    nummer:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 6
+          mode: box
+einmal_baden:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lotus_spa
+    tag:
+      required: true
+      selector:
+        date:
+    beginn:
+      required: true
+      selector:
+        time:
+    ende:
+      required: true
+      selector:
+        time:
+    temperatur:
+      required: false
+      selector:
+        number:
+          min: 10
+          max: 42
+          step: 0.5
+          unit_of_measurement: "°C"
+          mode: box
+einmal_baden_entfernen:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lotus_spa
+    tag:
+      required: true
+      selector:
+        date:
+    beginn:
+      required: true
+      selector:
+        time:
+intensivfilterung_starten:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lotus_spa
+    stunden:
+      required: false
+      default: 12
+      selector:
+        number:
+          min: 2
+          max: 24
+          unit_of_measurement: h
+          mode: box
+    tage:
+      required: false
+      default: 3
+      selector:
+        number:
+          min: 1
+          max: 7
+          mode: box
+    beginn:
+      required: false
+      selector:
+        time:
+    sofort:
+      required: false
+      default: false
+      selector:
+        boolean:
+intensivfilterung_beenden:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lotus_spa
+    sofort:
+      required: false
+      default: false
+      selector:
+        boolean:
+schwimmprogramm:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lotus_spa
+    abschnitte:
+      required: true
+      example: '[{"staerke": 40, "anteil": 30}, {"staerke": 0, "anteil": 10}, {"staerke": 70, "anteil": 60}]'
+      selector:
+        object:

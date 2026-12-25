@@ -3,13 +3,10 @@ from __future__ import annotations
 from homeassistant.components.number import NumberDeviceClass, NumberEntity, NumberMode
 from homeassistant.const import EntityCategory, UnitOfTemperature, UnitOfVolume
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .api import LotusAbgelehnt
-from .const import DOMAIN
 from .coordinator import LotusConfigEntry, LotusKoordinator
-from .entity import LotusEntitaet, nachlegen
+from .entity import LotusEinstellung, LotusEntitaet, einstellungen, nachlegen, senden
 
 PARALLEL_UPDATES = 1
 
@@ -33,19 +30,34 @@ def finden(koordinator: LotusKoordinator) -> list[NumberEntity]:
             neu.append(LotusBadewarm(koordinator, g_))
         if (daten.get("schwimmen") or {}).get("darf"):
             neu.append(LotusSchwimmzeit(koordinator, g_))
+        neu += [LotusEinstellungZahl(koordinator, g_, str(e_["id"])) for e_ in einstellungen(daten, "zahl")]
     return neu
 
 
-async def senden(entitaet: LotusEntitaet, was: str, erwartung: dict | None = None, **werte: float | int | str) -> None:
-    try:
-        await entitaet.befehl(was, erwartung=erwartung, **werte)
-    except ServiceValidationError:
-        raise
-    except HomeAssistantError as err:
-        if err.translation_key != "abgelehnt" or not isinstance(err.__cause__, LotusAbgelehnt):
-            raise
-        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="abgelehnt",
-                                     translation_placeholders=err.translation_placeholders) from err
+class LotusEinstellungZahl(LotusEinstellung, NumberEntity):
+    _attr_mode = NumberMode.SLIDER
+
+    @property
+    def native_min_value(self) -> float:
+        return float(self.beschreibung.get("min") if isinstance(self.beschreibung.get("min"), (int, float)) else 0)
+
+    @property
+    def native_max_value(self) -> float:
+        return float(self.beschreibung.get("max") if isinstance(self.beschreibung.get("max"), (int, float)) else 100)
+
+    @property
+    def native_step(self) -> float:
+        return float(self.beschreibung.get("schritt") or 1)
+
+    @property
+    def native_value(self) -> float | None:
+        wert = self.wert
+        return float(wert) if isinstance(wert, (int, float)) and not isinstance(wert, bool) else None
+
+    async def async_set_native_value(self, value: float) -> None:
+        if self.native_value is not None and abs(float(value) - self.native_value) < 1e-9:
+            return
+        await self.setzen(int(round(float(value))))
 
 
 class LotusGrundlage(LotusEntitaet, NumberEntity):

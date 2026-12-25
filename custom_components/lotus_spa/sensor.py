@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.const import (
@@ -19,9 +20,10 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .const import ABO_ARTEN, ALT_FILTERUNG, C8Z_WAHL, C8Z_ZUSTAENDE, DOMAIN, EMPFANG, KEINE_MELDUNG, LESEN_TEXT, SOLAR_MODI, WETTER_QUELLE, WP_MODI
+from .const import ABO_ARTEN, ALT_FILTERUNG, C8Z_WAHL, C8Z_ZUSTAENDE, DOMAIN, EMPFANG, HINWEIS_ARTEN, KEINE_MELDUNG, LESEN_TEXT, SOLAR_MODI, WETTER_QUELLE, WP_MODI
 from .coordinator import LotusConfigEntry, LotusKoordinator
 from .entity import LotusBoxEntitaet, LotusEntitaet, nachlegen, registriert
+from .farblicht import farblicht, zonen_sonder
 from .schalter import c8z, c8z_aktiv, c8z_optionen, c8z_wahl
 
 PARALLEL_UPDATES = 0
@@ -75,6 +77,11 @@ def finden(koordinator: LotusKoordinator) -> list[SensorEntity]:
             neu.append(LotusEnde(koordinator, g_, "wartungspause"))
         if daten.get("badezeiten") or daten.get("naechste_badezeit"):
             neu += [LotusBadezeitPunkt(koordinator, g_, feld) for feld in ("beginn", "ende")]
+        if isinstance(daten.get("hinweise"), list):
+            neu.append(LotusHinweise(koordinator, g_))
+        if isinstance(daten.get("einmal_baden"), dict):
+            neu.append(LotusEinmalBaden(koordinator, g_))
+        neu += [LotusSonderzone(koordinator, g_, str(z_["zone"])) for z_ in zonen_sonder(farblicht(daten))]
     if koordinator.konto is not None:
         neu.append(LotusKontoAbo(koordinator))
     return neu
@@ -112,6 +119,75 @@ def abo_bis_folgen(hass: HomeAssistant, eintrag: LotusConfigEntry, koordinator: 
 
     pruefen()
     eintrag.async_on_unload(koordinator.async_add_listener(pruefen))
+
+
+class LotusHinweise(LotusEntitaet, SensorEntity):
+    _attr_translation_key = "hinweise"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, koordinator: LotusKoordinator, geraet: str) -> None:
+        super().__init__(koordinator, geraet, "hinweise")
+
+    @property
+    def _liste(self) -> list[dict[str, str]]:
+        return [{"art": str(h_.get("art") or ""), "text": str(h_.get("text") or "")} for h_ in (self.daten.get("hinweise") or [])
+                if isinstance(h_, dict) and h_.get("art") in HINWEIS_ARTEN and h_.get("text")]
+
+    @property
+    def available(self) -> bool:
+        return self.coordinator.last_update_success and isinstance(self.daten.get("hinweise"), list)
+
+    @property
+    def native_value(self) -> int:
+        return len(self._liste)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"hinweise": self._liste}
+
+
+class LotusEinmalBaden(LotusEntitaet, SensorEntity):
+    _attr_translation_key = "einmal_baden"
+
+    def __init__(self, koordinator: LotusKoordinator, geraet: str) -> None:
+        super().__init__(koordinator, geraet, "einmal_baden")
+
+    @property
+    def _liste(self) -> list[dict[str, Any]]:
+        return [{k_: b_.get(k_) for k_ in ("tag", "von", "bis", "temp")} for b_ in ((self.daten.get("einmal_baden") or {}).get("liste") or []) if isinstance(b_, dict)]
+
+    @property
+    def available(self) -> bool:
+        return super().available and isinstance(self.daten.get("einmal_baden"), dict)
+
+    @property
+    def native_value(self) -> int:
+        return len(self._liste)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"eintraege": self._liste}
+
+
+class LotusSonderzone(LotusEntitaet, SensorEntity):
+    _attr_translation_key = "farblicht_sonderzone"
+
+    def __init__(self, koordinator: LotusKoordinator, geraet: str, zone: str) -> None:
+        super().__init__(koordinator, geraet, f"farblicht_sonderzone_{zone}")
+        self.zone = zone
+        self._attr_translation_placeholders = {"zone": str(self._zone.get("name") or f"Zone {zone}")}
+
+    @property
+    def _zone(self) -> dict[str, Any]:
+        return next((z_ for z_ in zonen_sonder(farblicht(self.daten)) if str(z_.get("zone")) == self.zone), {})
+
+    @property
+    def available(self) -> bool:
+        return super().available and bool(self._zone)
+
+    @property
+    def native_value(self) -> str | None:
+        return str(self._zone.get("funktion") or "") or None
 
 
 class LotusTemperatur(LotusEntitaet, SensorEntity):

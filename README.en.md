@@ -30,6 +30,8 @@
 - **Schedules:** bathing times, filter times and solar mode. A change in Home Assistant is the same as in the app.
 - **Care:** care run with duration, maintenance pause, maintenance tasks with due date and a "done" button.
 - **Consumption:** energy for the energy dashboard, power and today's estimated cost. You can change pool volume and electricity price here.
+- **Light, music and quiet times:** any colour for the colour light, evening light per zone, light and music when the display wakes, colour follows the swim level, sound (balance, fader, bass, sound profile, filter), night rest, "Fully quiet at night" and "Quiet while bathing". Many of these settings are hidden at first and can be shown on the device page. Frost protection always comes first.
+- **More from the app:** cover closed or open, notices with kind and text, one-time bathing times and intensive filtering (state as sensors; add, start and stop with actions), add and remove bathing times with actions, swim pause, custom swim programme, maintenance pause duration, "Back to automatic", fallback to the heating element, frost risk, vacation for all devices, light auto-off, light while bathing, light guard, "Retry WiiM".
 - **Lotus Box and account:** connection and Wi-Fi reception of the box, your subscription and its end date.
 
 You can only switch what you may switch in the app. Every command appears in your spa's log with "Home Assistant".

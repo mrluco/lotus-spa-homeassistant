@@ -1,40 +1,108 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from datetime import time
 
 from homeassistant.components.time import TimeEntity
 from homeassistant.const import EntityCategory
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import DOMAIN, TAGE_GRUPPEN
 from .coordinator import LotusConfigEntry, LotusKoordinator
-from .entity import LotusEntitaet
+from .entity import LotusEinstellung, LotusEntitaet, einstellungen, vom_nutzer_angefasst
 
 PARALLEL_UPDATES = 1
 MITTERNACHT = "24:00"
 
 
+def filter_bloecke(daten: dict) -> list[dict] | None:
+    bloecke = (daten.get("filterzeiten") or {}).get("bloecke")
+    return [b_ for b_ in bloecke if isinstance(b_, dict)] if isinstance(bloecke, list) and bloecke else None
+
+
+def bade_gruppen(daten: dict) -> list[dict] | None:
+    bz = daten.get("badezeiten") or {}
+    gruppen = bz.get("gruppen")
+    return [g_ for g_ in gruppen if isinstance(g_, dict)] if bz.get("darf") and isinstance(gruppen, list) else None
+
+
 async def async_setup_entry(hass: HomeAssistant, eintrag: LotusConfigEntry, hinzufuegen: AddConfigEntryEntitiesCallback) -> None:
     koordinator = eintrag.runtime_data
+    register = er.async_get(hass)
     sprache = "de" if str(hass.config.language or "").startswith("de") else "en"
-    neu: list[TimeEntity] = []
-    for g_, daten in koordinator.data.items():
-        fz = daten.get("filterzeiten") or {}
-        bloecke = [b_ for b_ in (fz.get("bloecke") or []) if isinstance(b_, dict)]
-        kennungen_uebernehmen(er.async_get(hass), eintrag.entry_id, g_, [str(b_.get("id") or "") for b_ in bloecke])
-        for nr_ in range(len(bloecke)):
-            neu += [LotusFilterzeit(koordinator, g_, nr_, feld) for feld in ("von", "bis")]
-        bz = daten.get("badezeiten") or {}
-        if not bz.get("darf"):
-            continue
-        for gr_ in bz.get("gruppen") or []:
-            for nr_ in range(len(gr_.get("bloecke") or [])):
-                neu += [LotusBadezeit(koordinator, g_, int(gr_["nr"]), str(gr_["name"]), nr_, feld, sprache) for feld in ("von", "bis")]
-    hinzufuegen(neu)
+    lebend: dict[str, TimeEntity] = {}
+    uebernommen: set[str] = set()
+
+    def soll(g_: str, daten: dict) -> tuple[dict[str, Callable[[], TimeEntity]], set[str]]:
+        bauen: dict[str, Callable[[], TimeEntity]] = {}
+        sicher: set[str] = set()
+        bloecke = filter_bloecke(daten)
+        if bloecke is not None:
+            sicher.add("filterzeit")
+            for nr_ in range(len(bloecke)):
+                for feld in ("von", "bis"):
+                    bauen[f"{g_}_filterzeit_{nr_}_{feld}"] = lambda nr_=nr_, feld=feld: LotusFilterzeit(koordinator, g_, nr_, feld)
+        gruppen = bade_gruppen(daten)
+        if gruppen is not None:
+            sicher.add("badezeit")
+            for gr_ in gruppen:
+                for nr_ in range(len(gr_.get("bloecke") or [])):
+                    for feld in ("von", "bis"):
+                        bauen[f"{g_}_badezeit_{gr_['name']}_{nr_ + 1}_{feld}"] = lambda gr_=gr_, nr_=nr_, feld=feld: LotusBadezeit(
+                            koordinator, g_, int(gr_["nr"]), str(gr_["name"]), nr_, feld, sprache)
+        for e_ in einstellungen(daten, "zeit"):
+            bauen[f"{g_}_einstellung_{e_['id']}"] = lambda e_=e_: LotusEinstellungZeit(koordinator, g_, str(e_["id"]))
+        return bauen, sicher
+
+    @callback
+    def abgleichen() -> None:
+        neu: list[TimeEntity] = []
+        for g_, daten in (koordinator.data or {}).items():
+            if g_ not in uebernommen:
+                uebernommen.add(g_)
+                kennungen_uebernehmen(register, eintrag.entry_id, g_, [str(b_.get("id") or "") for b_ in (filter_bloecke(daten) or [])])
+            bauen, sicher = soll(g_, daten)
+            for kennung, bau in bauen.items():
+                if kennung not in lebend:
+                    lebend[kennung] = bau()
+                    neu.append(lebend[kennung])
+            if not daten.get("verbunden"):
+                continue
+            for kennung in [k_ for k_ in lebend if k_.startswith(f"{g_}_") and k_ not in bauen]:
+                familie = next((f_ for f_ in sicher if kennung.startswith(f"{g_}_{f_}_")), None)
+                entity_id = register.async_get_entity_id("time", DOMAIN, kennung)
+                if familie is None or entity_id is None:
+                    continue
+                eintrag_reg = register.async_get(entity_id)
+                if eintrag_reg is None or vom_nutzer_angefasst(eintrag_reg):
+                    continue
+                lebend.pop(kennung)
+                register.async_remove(entity_id)
+        if neu:
+            hinzufuegen(neu)
+
+    abgleichen()
+    eintrag.async_on_unload(koordinator.async_add_listener(abgleichen))
+
+
+class LotusEinstellungZeit(LotusEinstellung, TimeEntity):
+
+    @property
+    def native_value(self) -> time | None:
+        wert = str(self.wert or "")
+        try:
+            return time(int(wert[:2]), int(wert[3:5]))
+        except ValueError:
+            return None
+
+    async def async_set_value(self, value: time) -> None:
+        text = f"{value.hour:02d}:{value.minute:02d}"
+        if value != self.native_value:
+            await self.setzen(text)
 
 
 class LotusBadezeit(LotusEntitaet, TimeEntity):

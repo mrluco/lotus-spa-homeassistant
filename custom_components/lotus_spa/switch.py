@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import LotusConfigEntry, LotusKoordinator
-from .entity import LotusEntitaet, nachlegen, stand_ersetzen
+from .entity import LotusEinstellung, LotusEntitaet, einstellungen, nachlegen, stand_ersetzen
 from .farblicht import farblicht, zonen_normal
 from .schalter import AUS, art, darf, erste_stufe, ist_an, schalter_liste, symbol
 
@@ -35,7 +35,21 @@ def finden(koordinator: LotusKoordinator) -> list[SwitchEntity]:
             neu.append(LotusSchwimmen(koordinator, g_))
         if farblicht(daten).get("darf") and zonen_normal(farblicht(daten)):
             neu.append(LotusFarblichtAlle(koordinator, g_))
+        neu += [LotusEinstellungSchalter(koordinator, g_, str(e_["id"])) for e_ in einstellungen(daten, "schalter")]
     return neu
+
+
+class LotusEinstellungSchalter(LotusEinstellung, SwitchEntity):
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self.wert)
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self.setzen(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self.setzen(False)
 
 
 class LotusSchaltbar(LotusEntitaet):
@@ -123,6 +137,10 @@ class LotusWartungspause(LotusEntitaet, SwitchEntity):
         return bool(self.erwartet("an", bool((self.daten.get("wartungspause") or {}).get("laeuft"))))
 
     async def async_turn_on(self, **kwargs: Any) -> None:
+        minuten = self.coordinator.pause_minuten.get(self.geraet)
+        if minuten in ((self.daten.get("wartungspause") or {}).get("wahl") or []):
+            await self.befehl("wartungspause", an=True, minuten=int(minuten), erwartung={"an": True})
+            return
         await self.befehl("wartungspause", an=True, erwartung={"an": True})
 
     async def async_turn_off(self, **kwargs: Any) -> None:

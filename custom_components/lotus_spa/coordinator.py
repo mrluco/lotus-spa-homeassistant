@@ -41,6 +41,9 @@ class LotusKoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self.konto: dict[str, Any] | None = None
         self.konto_ohne_abo = False
         self.box_geraete: dict[str, str] = {}
+        self.pause_minuten: dict[str, int] = {}
+        self.geraete_liste: list[str] | None = None
+        self.tot_seit: dict[str, float] = {}
         self._nachlesen_lauf: asyncio.Task[None] | None = None
         self._nachlesen_nochmal = False
 
@@ -84,6 +87,8 @@ class LotusKoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self.konto_ohne_abo = False
         self.konto = stand.get("konto") if isinstance(stand.get("konto"), dict) else None
         self._konto_hinweise()
+        liste = stand.get("geraete_liste")
+        self.geraete_liste = [str(g_) for g_ in liste] if isinstance(liste, list) else None
         geraete = stand.get("geraete")
         return {str(k): v for k, v in geraete.items() if isinstance(v, dict)} if isinstance(geraete, dict) else {}
 

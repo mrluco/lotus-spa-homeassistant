@@ -4,6 +4,7 @@ import time
 from collections.abc import Callable, Iterable
 from typing import Any
 
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
@@ -12,8 +13,8 @@ from homeassistant.helpers.entity import Entity
 
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .api import LotusAboNoetig, LotusAnmeldungAbgelaufen, LotusFehler, LotusFrost, LotusKeinRecht, LotusNichtGefunden, LotusPlanGrenze, LotusZuOft
-from .const import BASIS_URL, DOMAIN, ERWARTUNG_S, HERSTELLER, VERSION
+from .api import LotusAbgelehnt, LotusAboNoetig, LotusAnmeldungAbgelaufen, LotusFehler, LotusFrost, LotusKeinRecht, LotusNichtGefunden, LotusPlanGrenze, LotusZuOft
+from .const import BASIS_URL, DOMAIN, EINSTELLUNG_FAM, ERWARTUNG_S, HERSTELLER, VERSION
 from .coordinator import LotusKoordinator
 
 
@@ -54,6 +55,11 @@ def entfallene_entfernen(hass: HomeAssistant, daten: dict[str, Any]) -> list[str
                     register.async_remove(alt)
                     weg.append(alt)
     return weg
+
+
+def vom_nutzer_angefasst(eintrag: er.RegistryEntry) -> bool:
+    return (eintrag.disabled_by is er.RegistryEntryDisabler.USER or eintrag.hidden_by is er.RegistryEntryHider.USER or bool(eintrag.name)
+            or bool(eintrag.area_id) or bool(eintrag.labels) or any(isinstance(a_, str) for a_ in eintrag.aliases))
 
 
 def stand_ersetzen(hass: HomeAssistant, plattform: str, unique_id: str) -> None:
@@ -136,31 +142,79 @@ class LotusEntitaet(CoordinatorEntity[LotusKoordinator]):
         await self.coordinator.nach_befehl()
 
     async def _befehl(self, was: str, **werte: Any) -> None:
-        try:
-            antwort = await self.coordinator.api.befehl(self.geraet, was, **werte)
-        except LotusAnmeldungAbgelaufen as err:
-            self.coordinator.config_entry.async_start_reauth(self.hass)
-            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="anmeldung_abgelaufen") from err
-        except LotusAboNoetig as err:
-            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="abo_noetig") from err
-        except LotusKeinRecht as err:
-            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="kein_recht") from err
-        except LotusNichtGefunden as err:
-            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="nicht_gefunden") from err
-        except LotusPlanGrenze as err:
-            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="plan_grenze") from err
-        except LotusZuOft as err:
-            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="zu_oft_warten",
-                                     translation_placeholders={"sekunden": str(max(1, round(err.warten_s)))}) from err
-        except LotusFrost as err:
-            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="abgelehnt",
-                                         translation_placeholders={"grund": err.text or "-"}) from err
-        except LotusFehler as err:
-            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="abgelehnt",
+        await befehl_senden(self.hass, self.coordinator, self.geraet, was, **werte)
+
+
+async def befehl_senden(hass: HomeAssistant, koordinator: LotusKoordinator, geraet: str, was: str, **werte: Any) -> None:
+    try:
+        antwort = await koordinator.api.befehl(geraet, was, **werte)
+    except LotusAnmeldungAbgelaufen as err:
+        koordinator.config_entry.async_start_reauth(hass)
+        raise HomeAssistantError(translation_domain=DOMAIN, translation_key="anmeldung_abgelaufen") from err
+    except LotusAboNoetig as err:
+        raise HomeAssistantError(translation_domain=DOMAIN, translation_key="abo_noetig") from err
+    except LotusKeinRecht as err:
+        raise HomeAssistantError(translation_domain=DOMAIN, translation_key="kein_recht") from err
+    except LotusNichtGefunden as err:
+        raise HomeAssistantError(translation_domain=DOMAIN, translation_key="nicht_gefunden") from err
+    except LotusPlanGrenze as err:
+        raise HomeAssistantError(translation_domain=DOMAIN, translation_key="plan_grenze") from err
+    except LotusZuOft as err:
+        raise HomeAssistantError(translation_domain=DOMAIN, translation_key="zu_oft_warten",
+                                 translation_placeholders={"sekunden": str(max(1, round(err.warten_s)))}) from err
+    except LotusFrost as err:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="abgelehnt",
                                      translation_placeholders={"grund": err.text or "-"}) from err
-        if antwort.get("ok") is False:
-            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="abgelehnt",
-                                     translation_placeholders={"grund": str(antwort.get("fehler") or "-")})
+    except LotusFehler as err:
+        raise HomeAssistantError(translation_domain=DOMAIN, translation_key="abgelehnt",
+                                 translation_placeholders={"grund": err.text or "-"}) from err
+    if antwort.get("ok") is False:
+        raise HomeAssistantError(translation_domain=DOMAIN, translation_key="abgelehnt",
+                                 translation_placeholders={"grund": str(antwort.get("fehler") or "-")})
+
+
+async def senden(entitaet: LotusEntitaet, was: str, erwartung: dict[str, Any] | None = None, **werte: Any) -> None:
+    try:
+        await entitaet.befehl(was, erwartung=erwartung, **werte)
+    except ServiceValidationError:
+        raise
+    except HomeAssistantError as err:
+        if err.translation_key != "abgelehnt" or not isinstance(err.__cause__, LotusAbgelehnt):
+            raise
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="abgelehnt",
+                                     translation_placeholders=err.translation_placeholders) from err
+
+
+def einstellungen(daten: dict[str, Any], art: str) -> list[dict[str, Any]]:
+    return [e_ for e_ in (daten.get("einstellungen") or [])
+            if isinstance(e_, dict) and e_.get("art") == art and e_.get("id") and e_.get("fam") in EINSTELLUNG_FAM[art]]
+
+
+class LotusEinstellung(LotusEntitaet):
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, koordinator: LotusKoordinator, geraet: str, kennung: str) -> None:
+        super().__init__(koordinator, geraet, f"einstellung_{kennung}")
+        self.kennung = kennung
+        b = self.beschreibung
+        self._attr_translation_key = str(b.get("fam") or "")
+        self._attr_translation_placeholders = {str(k_): str(v_) for k_, v_ in (b.get("platz") or {}).items()}
+        self._attr_entity_registry_enabled_default = not b.get("aus")
+
+    @property
+    def beschreibung(self) -> dict[str, Any]:
+        return next((e_ for e_ in (self.daten.get("einstellungen") or []) if isinstance(e_, dict) and e_.get("id") == self.kennung), {})
+
+    @property
+    def available(self) -> bool:
+        return super().available and bool(self.beschreibung)
+
+    @property
+    def wert(self) -> Any:
+        return self.erwartet("wert", self.beschreibung.get("wert"))
+
+    async def setzen(self, wert: Any) -> None:
+        await senden(self, "einstellung", erwartung={"wert": wert}, id=self.kennung, wert=wert)
 
 
 def _gleich(erwartet: Any, gemeldet: Any) -> bool:

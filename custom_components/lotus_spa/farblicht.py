@@ -21,6 +21,23 @@ def farbe_naechste(fl: dict[str, Any], rgb: tuple[int, int, int]) -> int:
     return int(beste.get("nr") or 0)
 
 
+def farbe_genau(fl: dict[str, Any], rgb: tuple[int, int, int]) -> int | None:
+    return next((int(f_.get("nr") or 0) for f_ in (fl.get("farben") or [])
+                 if isinstance(f_, dict) and isinstance(f_.get("rgb"), list) and tuple(int(x_) for x_ in f_["rgb"]) == tuple(int(x_) for x_ in rgb)), None)
+
+
+def zuend_stufe(fl: dict[str, Any], zone: dict[str, Any]) -> int:
+    stufen = [int(s_) for s_ in (fl.get("stufen") or []) if isinstance(s_, int)]
+    zuletzt = zone.get("hell_zuletzt")
+    if isinstance(zuletzt, int) and zuletzt in stufen:
+        return zuletzt
+    return max(stufen) if stufen else 100
+
+
+def zonen_sonder(fl: dict[str, Any]) -> list[dict[str, Any]]:
+    return [z_ for z_ in (fl.get("zonen") or []) if isinstance(z_, dict) and not z_.get("normal") and z_.get("zone") and z_.get("funktion")]
+
+
 def helligkeit_stufe(fl: dict[str, Any], brightness: int) -> int:
     stufen = [int(s_) for s_ in (fl.get("stufen") or []) if isinstance(s_, int)]
     prozent = max(1, min(100, round(brightness * 100 / 255)))

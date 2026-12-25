@@ -21,7 +21,7 @@ HINWEIS_ABO: Final = "abo_noetig"
 
 PFLEGELAUF_AUS: Final = "aus"
 
-VERSION: Final = "0.4.3"
+VERSION: Final = "0.5.0"
 HERSTELLER: Final = "Lotus"
 
 LESEN_AN_AUS: Final = {
@@ -63,4 +63,22 @@ ALT_FILTERUNG: Final = "text_filterung"
 LESEN_TEXT: Final = {
     "Solarenergie": "solarenergie",
     "Absenkung": "absenkung",
+    "Frostrisiko": "frostrisiko",
+    "Frostfühler": "frostfuehler",
 }
+EINSTELLUNG_FAM: Final = {
+    "schalter": ("abend_zone", "wecken_licht", "wecken_licht_dunkel_zone", "wecken_licht_tag_zone", "wecken_musik", "swim_farbe", "swim_zone", "nachtruhe",
+                 "nachts_ganz_ruhig", "licht_bad", "licht_waechter", "wp_rueckfall", "urlaub_alle", "schwimmpause"),
+    "wahl": ("abend_zone_farbe", "abend_zone_hell", "abend_ziel", "wecken_licht_ziel", "wecken_licht_tag", "wecken_licht_dunkel_zone_farbe",
+             "wecken_licht_dunkel_zone_hell", "wecken_licht_tag_zone_farbe", "wecken_licht_tag_zone_hell", "wecken_musik_tag", "wecken_musik_dunkel_quelle",
+             "wecken_musik_dunkel_laut", "wecken_musik_dunkel_weg", "wecken_musik_tag_quelle", "wecken_musik_tag_laut", "wecken_musik_tag_weg", "swim_stufe",
+             "swim_zone_hell", "klang_bild", "klang_filter", "ruhe_baden", "ruhe_baden_wann", "abdeckung", "licht_abschaltung"),
+    "zahl": ("klang_balance", "klang_fader", "klang_bass"),
+    "zeit": ("nachtruhe_von", "nachtruhe_bis"),
+    "text": ("abend_zone_eigen", "wecken_licht_dunkel_zone_eigen", "wecken_licht_tag_zone_eigen", "swim_stufe_eigen"),
+    "knopf": ("handpause", "wiim_erneut", "meldung_bestaetigen"),
+}
+HINWEIS_AUFRAEUMEN: Final = "aufraeumen"
+RAUTE: Final = chr(35)
+FARBMUSTER: Final = "^(" + RAUTE + "?[0-9A-Fa-f]{6})?$"
+HINWEIS_ARTEN: Final = ("verbindung", "hinweis", "erinnerung", "bedienfeld", "stoerung", "ruhe", "start")

@@ -11,6 +11,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .const import DOMAIN, LESEN_AN_AUS
 from .coordinator import LotusConfigEntry, LotusKoordinator
 from .entity import LotusBoxEntitaet, LotusEntitaet, nachlegen, registriert
+from .farblicht import farblicht
 from .schalter import darf, ist_an, schalter_liste, stufe_text, symbol
 
 KLASSE: dict[str, BinarySensorDeviceClass] = {
@@ -45,7 +46,53 @@ def finden(koordinator: LotusKoordinator) -> list[BinarySensorEntity]:
                 if not darf(s_) and not registriert(koordinator.hass, ("switch", "fan", "light"), f"{g_}_schalter_{s_['titel']}")]
         neu += [LotusWartungFaellig(koordinator, g_, str(a_["schluessel"]), str(a_.get("titel") or ""))
                 for a_ in ((daten.get("wartung") or {}).get("aufgaben") or []) if isinstance(a_, dict) and a_.get("schluessel")]
+        if "stoerung" in farblicht(daten):
+            neu.append(LotusFarblichtStoerung(koordinator, g_))
+        if isinstance(daten.get("intensiv"), dict):
+            neu.append(LotusIntensiv(koordinator, g_))
     return neu
+
+
+class LotusFarblichtStoerung(LotusEntitaet, BinarySensorEntity):
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_translation_key = "farblicht_stoerung"
+
+    def __init__(self, koordinator: LotusKoordinator, geraet: str) -> None:
+        super().__init__(koordinator, geraet, "farblicht_stoerung")
+
+    @property
+    def available(self) -> bool:
+        return super().available and "stoerung" in farblicht(self.daten)
+
+    @property
+    def is_on(self) -> bool:
+        return bool(farblicht(self.daten).get("stoerung"))
+
+
+class LotusIntensiv(LotusEntitaet, BinarySensorEntity):
+    _attr_device_class = BinarySensorDeviceClass.RUNNING
+    _attr_translation_key = "intensiv"
+
+    def __init__(self, koordinator: LotusKoordinator, geraet: str) -> None:
+        super().__init__(koordinator, geraet, "intensiv")
+
+    @property
+    def _stand(self) -> dict[str, Any]:
+        wert = self.daten.get("intensiv")
+        return wert if isinstance(wert, dict) else {}
+
+    @property
+    def available(self) -> bool:
+        return super().available and isinstance(self.daten.get("intensiv"), dict)
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self._stand.get("laeuft"))
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"vorgemerkt": bool(self._stand.get("wartet")), "text": str(self._stand.get("text") or "")}
 
 
 class LotusHeizung(LotusEntitaet, BinarySensorEntity):

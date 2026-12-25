@@ -5,10 +5,11 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import C8Z_BEFEHL, C8Z_WAHL, DOMAIN, PFLEGELAUF_AUS, SOLAR_MODI, WP_MODI
 from .coordinator import LotusConfigEntry, LotusKoordinator
-from .entity import LotusEntitaet, nachlegen, stand_ersetzen
+from .entity import LotusEinstellung, LotusEntitaet, einstellungen, nachlegen, stand_ersetzen
 from .schalter import c8z_aktiv, c8z_optionen, c8z_wahl, heizmodi, heizmodus_aktiv, heizmodus_text, heizmodus_wert, wp_modi, wp_modus
 
 PARALLEL_UPDATES = 1
@@ -42,7 +43,65 @@ def finden(koordinator: LotusKoordinator) -> list[SelectEntity]:
             neu.append(LotusSolarBetriebsart(koordinator, g_))
         if isinstance(daten.get("absenkung"), dict):
             neu.append(LotusAbsenkungModus(koordinator, g_))
+        if (daten.get("wartungspause") or {}).get("wahl"):
+            neu.append(LotusWartungspauseDauer(koordinator, g_))
+        neu += [LotusEinstellungWahl(koordinator, g_, str(e_["id"])) for e_ in einstellungen(daten, "wahl")]
     return neu
+
+
+class LotusEinstellungWahl(LotusEinstellung, SelectEntity):
+
+    @property
+    def options(self) -> list[str]:
+        return [str(o_) for o_ in (self.beschreibung.get("optionen") or [])]
+
+    @property
+    def current_option(self) -> str | None:
+        wert = self.wert
+        return str(wert) if wert is not None and str(wert) in self.options else None
+
+    async def async_select_option(self, option: str) -> None:
+        if option not in self.options:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="unbekannte_stufe", translation_placeholders={"stufe": option})
+        if option != self.current_option:
+            await self.setzen(option)
+
+
+class LotusWartungspauseDauer(LotusEntitaet, SelectEntity, RestoreEntity):
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_translation_key = "wartungspause_dauer"
+
+    def __init__(self, koordinator: LotusKoordinator, geraet: str) -> None:
+        super().__init__(koordinator, geraet, "wartungspause_dauer")
+
+    @property
+    def _stand(self) -> dict:
+        return self.daten.get("wartungspause") or {}
+
+    @property
+    def available(self) -> bool:
+        return super().available and bool(self.options)
+
+    @property
+    def options(self) -> list[str]:
+        return [str(int(m_)) for m_ in (self._stand.get("wahl") or []) if isinstance(m_, int)]
+
+    @property
+    def current_option(self) -> str | None:
+        gewaehlt = str(self.coordinator.pause_minuten.get(self.geraet) or self._stand.get("minuten") or "")
+        return gewaehlt if gewaehlt in self.options else None
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        alt = await self.async_get_last_state()
+        if alt is not None and alt.state.isdigit() and self.geraet not in self.coordinator.pause_minuten:
+            self.coordinator.pause_minuten[self.geraet] = int(alt.state)
+
+    async def async_select_option(self, option: str) -> None:
+        if option not in self.options:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="unbekannte_stufe", translation_placeholders={"stufe": option})
+        self.coordinator.pause_minuten[self.geraet] = int(option)
+        self.async_write_ha_state()
 
 
 class LotusHeizmodus(LotusEntitaet, SelectEntity):

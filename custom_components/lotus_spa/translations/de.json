@@ -109,6 +109,20 @@
       },
       "box_verbindung": {
         "name": "Verbindung"
+      },
+      "farblicht_stoerung": {
+        "name": "Farblicht Störung"
+      },
+      "intensiv": {
+        "name": "Intensivfilterung",
+        "state_attributes": {
+          "vorgemerkt": {
+            "name": "Vorgemerkt"
+          },
+          "text": {
+            "name": "Zustand"
+          }
+        }
       }
     },
     "select": {
@@ -203,6 +217,356 @@
       },
       "schwimmbelastung": {
         "name": "Belastung beim Schwimmen"
+      },
+      "abend_zone_farbe": {
+        "name": "Abendlicht {zone} Farbe",
+        "state": {
+          "zuletzt": "Wie zuletzt",
+          "weiss": "Weiß",
+          "rot": "Rot",
+          "pink": "Pink",
+          "blau": "Blau",
+          "hellblau": "Hellblau",
+          "gruen": "Grün",
+          "orange": "Orange",
+          "gelb": "Gelb",
+          "platz_1": "Farbe 1",
+          "platz_2": "Farbe 2",
+          "platz_3": "Farbe 3",
+          "platz_4": "Farbe 4",
+          "platz_5": "Farbe 5",
+          "platz_6": "Farbe 6",
+          "platz_7": "Farbe 7",
+          "platz_8": "Farbe 8",
+          "programm_farbrad": "Farbrad",
+          "programm_party": "Party",
+          "programm_lounge": "Lounge",
+          "eigen": "Eigene Farbe"
+        }
+      },
+      "abend_zone_hell": {
+        "name": "Abendlicht {zone} Helligkeit",
+        "state": {
+          "zuletzt": "Wie zuletzt",
+          "10": "10 %",
+          "20": "20 %",
+          "30": "30 %",
+          "40": "40 %",
+          "50": "50 %",
+          "60": "60 %",
+          "70": "70 %",
+          "80": "80 %",
+          "90": "90 %",
+          "100": "100 %"
+        }
+      },
+      "abend_ziel": {
+        "name": "Abendlicht schaltet",
+        "state": {
+          "licht": "Licht",
+          "farblicht": "Farblicht",
+          "beide": "Beide"
+        }
+      },
+      "wecken_licht_ziel": {
+        "name": "Aufwecken schaltet",
+        "state": {
+          "licht": "Licht",
+          "farblicht": "Farblicht",
+          "beide": "Beide"
+        }
+      },
+      "wecken_licht_tag": {
+        "name": "Aufwecken tagsüber",
+        "state": {
+          "aus": "Aus",
+          "wie_nachts": "Wie nachts",
+          "eigen": "Anders"
+        }
+      },
+      "wecken_licht_dunkel_zone_farbe": {
+        "name": "Aufwecken bei Dunkelheit {zone} Farbe",
+        "state": {
+          "zuletzt": "Wie zuletzt",
+          "weiss": "Weiß",
+          "rot": "Rot",
+          "pink": "Pink",
+          "blau": "Blau",
+          "hellblau": "Hellblau",
+          "gruen": "Grün",
+          "orange": "Orange",
+          "gelb": "Gelb",
+          "platz_1": "Farbe 1",
+          "platz_2": "Farbe 2",
+          "platz_3": "Farbe 3",
+          "platz_4": "Farbe 4",
+          "platz_5": "Farbe 5",
+          "platz_6": "Farbe 6",
+          "platz_7": "Farbe 7",
+          "platz_8": "Farbe 8",
+          "programm_farbrad": "Farbrad",
+          "programm_party": "Party",
+          "programm_lounge": "Lounge",
+          "eigen": "Eigene Farbe"
+        }
+      },
+      "wecken_licht_dunkel_zone_hell": {
+        "name": "Aufwecken bei Dunkelheit {zone} Helligkeit",
+        "state": {
+          "zuletzt": "Wie zuletzt",
+          "10": "10 %",
+          "20": "20 %",
+          "30": "30 %",
+          "40": "40 %",
+          "50": "50 %",
+          "60": "60 %",
+          "70": "70 %",
+          "80": "80 %",
+          "90": "90 %",
+          "100": "100 %"
+        }
+      },
+      "wecken_licht_tag_zone_farbe": {
+        "name": "Aufwecken tagsüber {zone} Farbe",
+        "state": {
+          "zuletzt": "Wie zuletzt",
+          "weiss": "Weiß",
+          "rot": "Rot",
+          "pink": "Pink",
+          "blau": "Blau",
+          "hellblau": "Hellblau",
+          "gruen": "Grün",
+          "orange": "Orange",
+          "gelb": "Gelb",
+          "platz_1": "Farbe 1",
+          "platz_2": "Farbe 2",
+          "platz_3": "Farbe 3",
+          "platz_4": "Farbe 4",
+          "platz_5": "Farbe 5",
+          "platz_6": "Farbe 6",
+          "platz_7": "Farbe 7",
+          "platz_8": "Farbe 8",
+          "programm_farbrad": "Farbrad",
+          "programm_party": "Party",
+          "programm_lounge": "Lounge",
+          "eigen": "Eigene Farbe"
+        }
+      },
+      "wecken_licht_tag_zone_hell": {
+        "name": "Aufwecken tagsüber {zone} Helligkeit",
+        "state": {
+          "zuletzt": "Wie zuletzt",
+          "10": "10 %",
+          "20": "20 %",
+          "30": "30 %",
+          "40": "40 %",
+          "50": "50 %",
+          "60": "60 %",
+          "70": "70 %",
+          "80": "80 %",
+          "90": "90 %",
+          "100": "100 %"
+        }
+      },
+      "wecken_musik_tag": {
+        "name": "Musik beim Aufwecken tagsüber",
+        "state": {
+          "aus": "Aus",
+          "wie_nachts": "Wie nachts",
+          "eigen": "Anders"
+        }
+      },
+      "wecken_musik_dunkel_quelle": {
+        "name": "Musik bei Dunkelheit Quelle",
+        "state": {
+          "zuletzt": "Zuletzt gespielt"
+        }
+      },
+      "wecken_musik_dunkel_laut": {
+        "name": "Musik bei Dunkelheit Lautstärke",
+        "state": {
+          "zuletzt": "Wie zuletzt",
+          "5": "5 %",
+          "10": "10 %",
+          "15": "15 %",
+          "20": "20 %",
+          "25": "25 %",
+          "30": "30 %",
+          "35": "35 %",
+          "40": "40 %",
+          "45": "45 %",
+          "50": "50 %",
+          "55": "55 %",
+          "60": "60 %",
+          "65": "65 %",
+          "70": "70 %",
+          "75": "75 %",
+          "80": "80 %",
+          "85": "85 %",
+          "90": "90 %",
+          "95": "95 %",
+          "100": "100 %"
+        }
+      },
+      "wecken_musik_dunkel_weg": {
+        "name": "Musik bei Dunkelheit Weg",
+        "state": {
+          "zuletzt": "Zuletzt",
+          "wiim": "WiiM",
+          "bluetooth": "Bluetooth"
+        }
+      },
+      "wecken_musik_tag_quelle": {
+        "name": "Musik tagsüber Quelle",
+        "state": {
+          "zuletzt": "Zuletzt gespielt"
+        }
+      },
+      "wecken_musik_tag_laut": {
+        "name": "Musik tagsüber Lautstärke",
+        "state": {
+          "zuletzt": "Wie zuletzt",
+          "5": "5 %",
+          "10": "10 %",
+          "15": "15 %",
+          "20": "20 %",
+          "25": "25 %",
+          "30": "30 %",
+          "35": "35 %",
+          "40": "40 %",
+          "45": "45 %",
+          "50": "50 %",
+          "55": "55 %",
+          "60": "60 %",
+          "65": "65 %",
+          "70": "70 %",
+          "75": "75 %",
+          "80": "80 %",
+          "85": "85 %",
+          "90": "90 %",
+          "95": "95 %",
+          "100": "100 %"
+        }
+      },
+      "wecken_musik_tag_weg": {
+        "name": "Musik tagsüber Weg",
+        "state": {
+          "zuletzt": "Zuletzt",
+          "wiim": "WiiM",
+          "bluetooth": "Bluetooth"
+        }
+      },
+      "swim_stufe": {
+        "name": "Schwimmfarbe {zone} Stufe {stufe}",
+        "state": {
+          "zuletzt": "Wie zuletzt",
+          "weiss": "Weiß",
+          "rot": "Rot",
+          "pink": "Pink",
+          "blau": "Blau",
+          "hellblau": "Hellblau",
+          "gruen": "Grün",
+          "orange": "Orange",
+          "gelb": "Gelb",
+          "platz_1": "Farbe 1",
+          "platz_2": "Farbe 2",
+          "platz_3": "Farbe 3",
+          "platz_4": "Farbe 4",
+          "platz_5": "Farbe 5",
+          "platz_6": "Farbe 6",
+          "platz_7": "Farbe 7",
+          "platz_8": "Farbe 8",
+          "programm_farbrad": "Farbrad",
+          "programm_party": "Party",
+          "programm_lounge": "Lounge",
+          "eigen": "Eigene Farbe"
+        }
+      },
+      "swim_zone_hell": {
+        "name": "Schwimmfarbe {zone} Helligkeit",
+        "state": {
+          "zuletzt": "Wie zuletzt",
+          "10": "10 %",
+          "20": "20 %",
+          "30": "30 %",
+          "40": "40 %",
+          "50": "50 %",
+          "60": "60 %",
+          "70": "70 %",
+          "80": "80 %",
+          "90": "90 %",
+          "100": "100 %"
+        }
+      },
+      "klang_bild": {
+        "name": "Klangbild",
+        "state": {
+          "eben": "Eben",
+          "rock": "Rockmusik",
+          "musikhalle": "Musikhalle",
+          "jazz": "Jazz",
+          "pop": "Popmusik",
+          "live": "Live Musik",
+          "klassik": "Klassisch",
+          "vokal": "Vokal",
+          "arena": "Arena",
+          "kino": "Kino"
+        }
+      },
+      "klang_filter": {
+        "name": "Klangfilter",
+        "state": {
+          "aus": "Aus",
+          "hochpass": "Hochpass",
+          "tiefpass": "Tiefpass"
+        }
+      },
+      "ruhe_baden": {
+        "name": "Ruhe beim Baden",
+        "state": {
+          "aus": "Aus",
+          "pause": "Pause",
+          "leise": "Leise",
+          "heizstab": "Heizstab"
+        }
+      },
+      "ruhe_baden_wann": {
+        "name": "Ruhe beim Baden gilt",
+        "state": {
+          "baden": "wenn gebadet wird",
+          "badezeiten": "zu den Badezeiten",
+          "beides": "zu den Badezeiten und wenn gebadet wird"
+        }
+      },
+      "abdeckung": {
+        "name": "Abdeckung",
+        "state": {
+          "zu": "Zu",
+          "offen": "Offen"
+        }
+      },
+      "licht_abschaltung": {
+        "name": "Selbstabschaltung Licht",
+        "state": {
+          "0": "Werkswert",
+          "15": "15 min",
+          "30": "30 min",
+          "45": "45 min",
+          "60": "60 min",
+          "90": "90 min",
+          "120": "120 min",
+          "180": "180 min",
+          "240": "240 min"
+        }
+      },
+      "wartungspause_dauer": {
+        "name": "Dauer der Wartungspause",
+        "state": {
+          "15": "15 min",
+          "30": "30 min",
+          "60": "60 min",
+          "120": "120 min"
+        }
       }
     },
     "switch": {
@@ -233,7 +597,49 @@
         }
       },
       "farblicht_alle": {
-        "name": "Farblicht alle Zonen"
+        "name": "Farblicht"
+      },
+      "abend_zone": {
+        "name": "Abendlicht {zone}"
+      },
+      "wecken_licht": {
+        "name": "Licht beim Aufwecken des Displays"
+      },
+      "wecken_licht_dunkel_zone": {
+        "name": "Aufwecken bei Dunkelheit {zone}"
+      },
+      "wecken_licht_tag_zone": {
+        "name": "Aufwecken tagsüber {zone}"
+      },
+      "wecken_musik": {
+        "name": "Musik beim Aufwecken des Displays"
+      },
+      "swim_farbe": {
+        "name": "Farbe folgt der Schwimmstufe"
+      },
+      "swim_zone": {
+        "name": "Schwimmfarbe {zone}"
+      },
+      "nachtruhe": {
+        "name": "Nachtruhe"
+      },
+      "nachts_ganz_ruhig": {
+        "name": "Nachts ganz ruhig"
+      },
+      "licht_bad": {
+        "name": "Licht beim Baden"
+      },
+      "licht_waechter": {
+        "name": "Lichtwächter"
+      },
+      "wp_rueckfall": {
+        "name": "Rückfall auf den Heizstab"
+      },
+      "urlaub_alle": {
+        "name": "Urlaub für alle Geräte"
+      },
+      "schwimmpause": {
+        "name": "Schwimmpause"
       }
     },
     "sensor": {
@@ -453,6 +859,31 @@
       },
       "sonne_jahr": {
         "name": "Sonne dieses Jahr (geschätzt)"
+      },
+      "hinweise": {
+        "name": "Hinweise",
+        "state_attributes": {
+          "hinweise": {
+            "name": "Hinweise"
+          }
+        }
+      },
+      "einmal_baden": {
+        "name": "Einmalige Badezeiten",
+        "state_attributes": {
+          "eintraege": {
+            "name": "Einträge"
+          }
+        }
+      },
+      "farblicht_sonderzone": {
+        "name": "Farblicht {zone} Anzeige"
+      },
+      "frostrisiko": {
+        "name": "Frostrisiko"
+      },
+      "frostfuehler": {
+        "name": "Frostfühler"
       }
     },
     "time": {
@@ -467,11 +898,26 @@
       },
       "filterzeit_bis": {
         "name": "Filterzeit {nr} Ende"
+      },
+      "nachtruhe_von": {
+        "name": "Nachtruhe Beginn"
+      },
+      "nachtruhe_bis": {
+        "name": "Nachtruhe Ende"
       }
     },
     "button": {
       "wartung_erledigt": {
         "name": "{titel} erledigt"
+      },
+      "handpause": {
+        "name": "Zurück zur Automatik"
+      },
+      "wiim_erneut": {
+        "name": "WiiM erneut versuchen"
+      },
+      "meldung_bestaetigen": {
+        "name": "Meldung bestätigen"
       }
     },
     "climate": {
@@ -507,6 +953,15 @@
       },
       "schwimmzeit": {
         "name": "Schwimmzeit"
+      },
+      "klang_balance": {
+        "name": "Balance"
+      },
+      "klang_fader": {
+        "name": "Fader"
+      },
+      "klang_bass": {
+        "name": "Bass"
       }
     },
     "light": {
@@ -543,6 +998,20 @@
           }
         }
       }
+    },
+    "text": {
+      "abend_zone_eigen": {
+        "name": "Abendlicht {zone} eigene Farbe"
+      },
+      "wecken_licht_dunkel_zone_eigen": {
+        "name": "Aufwecken bei Dunkelheit {zone} eigene Farbe"
+      },
+      "wecken_licht_tag_zone_eigen": {
+        "name": "Aufwecken tagsüber {zone} eigene Farbe"
+      },
+      "swim_stufe_eigen": {
+        "name": "Schwimmfarbe {zone} Stufe {stufe} eigene Farbe"
+      }
     }
   },
   "exceptions": {
@@ -578,6 +1047,18 @@
     },
     "zu_oft_warten": {
       "message": "Gerade kamen viele Befehle kurz hintereinander. Bitte warte {sekunden} Sekunden."
+    },
+    "geraet_unbekannt": {
+      "message": "Dieses Gerät gehört nicht zu Lotus Spa."
+    },
+    "nicht_geladen": {
+      "message": "Lotus Spa ist gerade nicht geladen oder kennt dieses Spa nicht mehr."
+    },
+    "tage_unbekannt": {
+      "message": "Diese Tage gibt es in deinem Badeplan nicht. Möglich sind: {tage}."
+    },
+    "beginn_oder_sofort": {
+      "message": "Bitte einen Beginn wählen oder Sofort ausdrücklich einschalten."
     }
   },
   "issues": {
@@ -600,6 +1081,177 @@
     "zahlung": {
       "title": "Zahlung für dein Lotus-Abo offen",
       "description": "Die letzte Zahlung ist noch nicht angekommen. Bitte sieh kurz in Lotus unter „Mein Abo“ nach, dann läuft alles wie gewohnt weiter."
+    },
+    "aufraeumen": {
+      "title": "Nicht mehr gelieferte Entitäten aufräumen",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Aufräumen",
+            "description": "Lotus liefert {anzahl} Entitäten und {geraete} Geräte nicht mehr: {liste}. Dein Spa ist dabei verbunden, es liegt also nicht an der Verbindung. Was du umbenannt, ausgeblendet oder einem Bereich zugeordnet hast, bleibt unberührt. Mit Absenden werden sie aus Home Assistant entfernt."
+          }
+        },
+        "abort": {
+          "nicht_geladen": "Lotus Spa ist gerade nicht geladen. Bitte später erneut versuchen.",
+          "nichts_zu_tun": "Es gibt nichts mehr aufzuräumen."
+        }
+      }
+    }
+  },
+  "services": {
+    "badezeit_anlegen": {
+      "name": "Badezeit anlegen",
+      "description": "Legt eine weitere Badezeit für die gewählten Tage an.",
+      "fields": {
+        "device_id": {
+          "name": "Spa",
+          "description": "Das Spa aus deinem Lotus-Konto."
+        },
+        "tage": {
+          "name": "Tage",
+          "description": "Die Tage, wie sie in der Lotus-App eingeteilt sind."
+        },
+        "beginn": {
+          "name": "Beginn",
+          "description": "Ab wann das Wasser badewarm sein soll."
+        },
+        "ende": {
+          "name": "Ende",
+          "description": "Bis wann die Badezeit gilt."
+        }
+      }
+    },
+    "badezeit_entfernen": {
+      "name": "Badezeit entfernen",
+      "description": "Entfernt eine Badezeit der gewählten Tage.",
+      "fields": {
+        "device_id": {
+          "name": "Spa",
+          "description": "Das Spa aus deinem Lotus-Konto."
+        },
+        "tage": {
+          "name": "Tage",
+          "description": "Die Tage, wie sie in der Lotus-App eingeteilt sind."
+        },
+        "nummer": {
+          "name": "Nummer",
+          "description": "Die wievielte Badezeit dieser Tage, beginnend mit 1."
+        }
+      }
+    },
+    "einmal_baden": {
+      "name": "Einmal baden",
+      "description": "Trägt eine einmalige Badezeit ein.",
+      "fields": {
+        "device_id": {
+          "name": "Spa",
+          "description": "Das Spa aus deinem Lotus-Konto."
+        },
+        "tag": {
+          "name": "Tag",
+          "description": "Heute oder einer der nächsten 14 Tage."
+        },
+        "beginn": {
+          "name": "Beginn",
+          "description": "Ab wann das Wasser badewarm sein soll."
+        },
+        "ende": {
+          "name": "Ende",
+          "description": "Bis wann die Badezeit gilt."
+        },
+        "temperatur": {
+          "name": "Temperatur",
+          "description": "Ohne Angabe gilt deine Badetemperatur."
+        }
+      }
+    },
+    "einmal_baden_entfernen": {
+      "name": "Einmalige Badezeit entfernen",
+      "description": "Entfernt eine einmalige Badezeit.",
+      "fields": {
+        "device_id": {
+          "name": "Spa",
+          "description": "Das Spa aus deinem Lotus-Konto."
+        },
+        "tag": {
+          "name": "Tag",
+          "description": "Der Tag des Eintrags."
+        },
+        "beginn": {
+          "name": "Beginn",
+          "description": "Der Beginn des Eintrags."
+        }
+      }
+    },
+    "intensivfilterung_starten": {
+      "name": "Intensivfilterung starten",
+      "description": "Startet die Intensivfilterung zum gewählten Beginn. Ohne Beginn startet sie nur, wenn du Sofort ausdrücklich einschaltest.",
+      "fields": {
+        "device_id": {
+          "name": "Spa",
+          "description": "Das Spa aus deinem Lotus-Konto."
+        },
+        "stunden": {
+          "name": "Stunden je Tag",
+          "description": "Wie lange je Tag gefiltert wird."
+        },
+        "tage": {
+          "name": "Tage",
+          "description": "Wie viele Tage die Intensivfilterung läuft."
+        },
+        "beginn": {
+          "name": "Beginn",
+          "description": "Volle oder halbe Stunde."
+        },
+        "sofort": {
+          "name": "Sofort",
+          "description": "Stellt die Filterzeiten sofort um. Das spült die Leitungen einmal durch."
+        }
+      }
+    },
+    "intensivfilterung_beenden": {
+      "name": "Intensivfilterung beenden",
+      "description": "Beendet die Intensivfilterung zum nächsten Filterbeginn.",
+      "fields": {
+        "device_id": {
+          "name": "Spa",
+          "description": "Das Spa aus deinem Lotus-Konto."
+        },
+        "sofort": {
+          "name": "Sofort",
+          "description": "Stellt die Filterzeiten sofort zurück."
+        }
+      }
+    },
+    "schwimmprogramm": {
+      "name": "Eigenes Schwimmprogramm",
+      "description": "Speichert dein eigenes Schwimmprogramm aus Abschnitten mit Stärke und Zeitanteil.",
+      "fields": {
+        "device_id": {
+          "name": "Spa",
+          "description": "Das Spa aus deinem Lotus-Konto."
+        },
+        "abschnitte": {
+          "name": "Abschnitte",
+          "description": "Bis zu 13 Abschnitte, je mit Stärke in Prozent (0 ist eine Pause) und Zeitanteil."
+        }
+      }
+    }
+  },
+  "selector": {
+    "tage": {
+      "options": {
+        "alle": "Mo–So",
+        "werktags": "Mo–Fr",
+        "wochenende": "Sa–So",
+        "mo": "Mo",
+        "di": "Di",
+        "mi": "Mi",
+        "do": "Do",
+        "fr": "Fr",
+        "sa": "Sa",
+        "so": "So"
+      }
     }
   }
 }

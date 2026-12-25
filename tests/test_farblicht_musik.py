@@ -53,14 +53,14 @@ async def test_farblicht(hass: HomeAssistant, eintrag: MockConfigEntry, aioclien
     assert b.attributes["effect_list"] == ["Farbrad", "Party", "Lounge"] and b.attributes["text"] == "Blau"
     assert hass.states.get("light.mein_spa_farblicht_zone_c").state == STATE_OFF
     assert hass.states.get("light.mein_spa_farblicht_zone_a") is None, "Sonderzone (Wassertemperatur) bekommt kein Licht"
-    assert hass.states.get("switch.mein_spa_farblicht_alle_zonen").state == STATE_ON
+    assert hass.states.get("switch.mein_spa_farblicht").state == STATE_ON
     await hass.services.async_call("light", "turn_on", {"entity_id": "light.mein_spa_farblicht_becken", "rgb_color": [250, 10, 20]}, blocking=True)
     await hass.services.async_call("light", "turn_on", {"entity_id": "light.mein_spa_farblicht_becken", "brightness": 128}, blocking=True)
     await hass.services.async_call("light", "turn_on", {"entity_id": "light.mein_spa_farblicht_becken", "effect": "Lounge"}, blocking=True)
     await hass.services.async_call("light", "turn_on", {"entity_id": "light.mein_spa_farblicht_zone_c"}, blocking=True)
     await hass.services.async_call("light", "turn_off", {"entity_id": "light.mein_spa_farblicht_becken"}, blocking=True)
-    await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.mein_spa_farblicht_alle_zonen"}, blocking=True)
-    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.mein_spa_farblicht_alle_zonen"}, blocking=True)
+    await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.mein_spa_farblicht"}, blocking=True)
+    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.mein_spa_farblicht"}, blocking=True)
     assert _befehle(aioclient_mock) == [
         {"geraet": GERAET, "was": "farblicht", "art": "farbe", "zone": "B", "wert": 1},
         {"geraet": GERAET, "was": "farblicht", "art": "helligkeit", "zone": "B", "wert": 48},
@@ -78,7 +78,7 @@ async def test_farblicht_liest_noch(hass: HomeAssistant, eintrag: MockConfigEntr
     fl = farblicht(funktionen_da=False, an=None, zonen=[])
     await _einrichten(hass, eintrag, aioclient_mock, stand_beispiel(farblicht=fl))
     assert not [s_ for s_ in hass.states.async_all() if s_.entity_id.startswith("light.mein_spa_farblicht")], "ohne Zonenfunktionen (33) noch keine Lichter"
-    assert hass.states.get("switch.mein_spa_farblicht_alle_zonen") is None
+    assert hass.states.get("switch.mein_spa_farblicht") is None
     aioclient_mock.clear_requests(); aioclient_mock.get(STAND, json=stand_beispiel(farblicht=farblicht())); aioclient_mock.post(BEFEHL, json={"ok": True})
     from .test_init import _naechster_abruf
     await _naechster_abruf(hass)

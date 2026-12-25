@@ -3,12 +3,15 @@ from __future__ import annotations
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_entry_oauth2_flow
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 
 from .api import LotusApi
-from .const import DOMAIN, HERSTELLER, HINWEIS_ABLAUF, HINWEIS_ABO, HINWEIS_FUNKTIONEN, HINWEIS_ZAHLUNG, KONTO_URL, VERSION
+from .aufraeumen import hinweis_pflegen
+from .const import DOMAIN, HERSTELLER, HINWEIS_ABLAUF, HINWEIS_ABO, HINWEIS_AUFRAEUMEN, HINWEIS_FUNKTIONEN, HINWEIS_ZAHLUNG, KONTO_URL, VERSION
 from .coordinator import LotusConfigEntry, LotusKoordinator
+from .dienste import dienste_anmelden
 from .entity import entfallene_entfernen
 from .oauth import lotus_oauth_anmelden
 
@@ -23,8 +26,17 @@ PLATTFORMEN: list[Platform] = [
     Platform.SELECT,
     Platform.SENSOR,
     Platform.SWITCH,
+    Platform.TEXT,
     Platform.TIME,
 ]
+
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    dienste_anmelden(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, eintrag: LotusConfigEntry) -> bool:
@@ -65,6 +77,13 @@ async def async_setup_entry(hass: HomeAssistant, eintrag: LotusConfigEntry) -> b
     entfallene_folgen()
     eintrag.async_on_unload(koordinator.async_add_listener(entfallene_folgen))
     await hass.config_entries.async_forward_entry_setups(eintrag, PLATTFORMEN)
+
+    @callback
+    def aufraeumen_folgen() -> None:
+        hinweis_pflegen(hass, eintrag, koordinator)
+
+    aufraeumen_folgen()
+    eintrag.async_on_unload(koordinator.async_add_listener(aufraeumen_folgen))
     return True
 
 
@@ -80,5 +99,5 @@ async def async_unload_entry(hass: HomeAssistant, eintrag: LotusConfigEntry) -> 
 
 
 async def async_remove_entry(hass: HomeAssistant, eintrag: LotusConfigEntry) -> None:
-    for art in (HINWEIS_ABO, HINWEIS_ABLAUF, HINWEIS_ZAHLUNG, HINWEIS_FUNKTIONEN):
+    for art in (HINWEIS_ABO, HINWEIS_ABLAUF, HINWEIS_ZAHLUNG, HINWEIS_FUNKTIONEN, HINWEIS_AUFRAEUMEN):
         ir.async_delete_issue(hass, DOMAIN, f"{art}_{eintrag.entry_id}")

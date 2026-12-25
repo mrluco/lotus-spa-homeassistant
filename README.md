@@ -44,7 +44,7 @@ Ohne Abo zeigt Home Assistant deinen Spa als „nicht verfügbar“ und unter Ei
 | Badewarm | die Temperatur für die Badezeiten, solange Lotus die Temperatur regelt; dieselbe Zahl wie in der Inbetriebnahme der App |
 | Pumpen und Blower | an und aus; eine Pumpe mit zwei Stufen bietet „Niedrig“ und „Hoch“ an (Einschalten = erste Stufe) |
 | Licht | an und aus |
-| Farblicht (Chromazon3) | je Zone ein Licht wie die Kachel der App: an und aus, eine der acht Farben, acht Helligkeitsstufen, die Programme Farbrad, Party und Lounge als Effekt; dazu der Schalter „Farblicht alle Zonen“ |
+| Farblicht (Chromazon3) | je Zone ein Licht wie die Kachel der App: an und aus, eine der acht Farben, acht Helligkeitsstufen, die Programme Farbrad, Party und Lounge als Effekt; dazu der Schalter „Farblicht“ (Aus, oder An wie zuvor) |
 | Musik | die Musikanlage deines Spas als Medienplayer: an und aus, Quelle Bluetooth oder WiiM (Line), Lautstärke 0–24 als Regler, Stumm, Play, Pause, Titel vor und zurück; mit WiiM Titel, Künstler und Cover, die Favoriten des WiiM als Quellen (Pause hält den WiiM an und schaltet die Musikanlage aus, wie in der App) |
 | Heizmodus | die Modi deiner Steuerung, wie in der App; auch am Thermostat als Voreinstellung |
 | Schwimmen, Schwimmprogramm, Schwimmstufe, Belastung, Schwimmzeit | die Gegenstromanlage starten und beenden und die Auswahl wie in der Schwimmkarte der App; eine in der App festgelegte Höchststufe gilt auch hier |
@@ -75,6 +75,17 @@ Ohne Abo zeigt Home Assistant deinen Spa als „nicht verfügbar“ und unter Ei
 | Beckeninhalt, Strompreis | ansehen und ändern wie in der App; eine Änderung gilt auch dort |
 | Lotus Box | nur wenn dein Spa über eine Lotus Box verbunden ist: Verbindung und WLAN-Empfang, dazu WLAN-Name und Signal, soweit du sie in der App siehst |
 | Energie, Sonne und Netz heute, Sonnenanteil, Kosten und Sonne dieses Jahr | wie die Verbrauchsseite der App, geschätzt |
+| Farblicht: eigene Farbe, Störung, Anzeige | am Farbwähler jeden Ton wählen (eine der acht Farben bleibt die gespeicherte Farbe); „Farblicht Störung“ meldet einen Fehler am Lichtstrang; Zonen mit eigener Aufgabe (Status, Wassertemperatur) als Anzeige |
+| Abendlicht je Zone | je Zone An oder Aus, Farbe, eigene Farbe und Helligkeit, dazu „Abendlicht schaltet“ (Licht, Farblicht oder beide); viele dieser Einstellungen sind zuerst ausgeblendet und lassen sich am Gerät einblenden |
+| Licht und Musik beim Aufwecken des Displays | was dein Spa einschaltet, wenn das Display aufwacht: An oder Aus, tagsüber wie nachts oder anders, je Zone Farbe und Helligkeit, Quelle und Lautstärke |
+| Farbe folgt der Schwimmstufe | An oder Aus, welche Zonen mitmachen, Farbe je Stufe und Helligkeit je Zone |
+| Klang | Balance, Fader, Bass, Klangbild und Filter der Musikanlage |
+| Nachtruhe, Nachts ganz ruhig, Ruhe beim Baden | wie in den Einstellungen der App; der Frostschutz hat immer Vorrang |
+| Abdeckung | „Zu“ oder „Offen“ melden wie mit der Kachel der App |
+| Hinweise | wie viele Hinweise die App gerade zeigt, mit Art und Text; dazu der Knopf „Meldung bestätigen“, wenn die App ihn anbietet |
+| Einmalige Badezeiten, Intensivfilterung | Zustand als Sensor; eintragen, starten und beenden über die Aktionen „Einmal baden“, „Intensivfilterung starten“ und „Intensivfilterung beenden“ |
+| Badezeit anlegen und entfernen | über die Aktionen „Badezeit anlegen“ und „Badezeit entfernen“; neue und entfernte Blöcke erscheinen ohne Neuladen |
+| Weiteres | Schwimmpause, eigenes Schwimmprogramm (Aktion), Dauer der Wartungspause, „Zurück zur Automatik“, Rückfall auf den Heizstab, Frostrisiko, Urlaub für alle Geräte, Selbstabschaltung Licht, Licht beim Baden, Lichtwächter, „WiiM erneut versuchen“ |
 | Lotus Konto | dein Abo und bis wann es gilt (bei einem Abo ohne Ende entfällt das Datum) |
 
 Badezeiten, Filterzeiten und Betriebsart ändert Home Assistant höchstens viermal am Tag, in der App jederzeit. Aufgaben anlegen oder löschen geht in der App. Was du in der App nur ansehen kannst, erscheint in Home Assistant als Anzeige.

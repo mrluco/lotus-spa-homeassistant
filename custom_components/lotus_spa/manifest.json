@@ -1,14 +1,21 @@
 {
   "domain": "lotus_spa",
   "name": "Lotus Spa",
-  "categories": ["water.pools_spas"],
-  "codeowners": ["@mrluco"],
+  "categories": [
+    "water.pools_spas"
+  ],
+  "codeowners": [
+    "@mrluco"
+  ],
   "config_flow": true,
-  "dependencies": ["my"],
+  "dependencies": [
+    "my",
+    "repairs"
+  ],
   "documentation": "https://github.com/mrluco/lotus-spa-homeassistant",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/mrluco/lotus-spa-homeassistant/issues",
   "requirements": [],
-  "version": "0.4.3"
+  "version": "0.5.0"
 }

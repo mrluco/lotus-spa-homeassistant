@@ -18,11 +18,13 @@ from .const import DOMAIN
 from .coordinator import LotusConfigEntry, LotusKoordinator
 from .entity import LotusEntitaet, nachlegen, stand_ersetzen
 from .farblicht import (
+    farbe_genau,
     farbe_naechste,
     farblicht,
     helligkeit_stufe,
     programm_nr,
     zonen_normal,
+    zuend_stufe,
 )
 from .schalter import art, darf, schalter_liste
 from .switch import LotusSchaltbar
@@ -90,14 +92,20 @@ class LotusFarblichtZone(LotusEntitaet, LightEntity):
         return not aus and int(z.get("helligkeit") or 0) > 0
 
     @property
+    def _unbestaetigt(self) -> bool:
+        z = self._zone
+        gemeldet = bool(z) and not bool(z.get("aus")) and int(z.get("helligkeit") or 0) > 0
+        return self.is_on != gemeldet
+
+    @property
     def brightness(self) -> int | None:
         h = self._zone.get("helligkeit")
-        return round(int(h) * 255 / 100) if h else None
+        return round(int(h) * 255 / 100) if h and not self._unbestaetigt else None
 
     @property
     def rgb_color(self) -> tuple[int, int, int] | None:
         rgb = self._zone.get("rgb")
-        return tuple(int(x_) for x_ in rgb) if isinstance(rgb, list) and len(rgb) == 3 else None
+        return tuple(int(x_) for x_ in rgb) if isinstance(rgb, list) and len(rgb) == 3 and not self._unbestaetigt else None
 
     @property
     def effect_list(self) -> list[str]:
@@ -105,31 +113,42 @@ class LotusFarblichtZone(LotusEntitaet, LightEntity):
 
     @property
     def effect(self) -> str | None:
-        p = self._zone.get("programm")
+        p = None if self._unbestaetigt else self._zone.get("programm")
         return next((str(p_.get("name")) for p_ in (self._fl.get("programme") or []) if isinstance(p_, dict) and p_.get("nr") == p), None) if p is not None else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         z = self._zone
+        if self._unbestaetigt:
+            return {"text": "", "stufe_prozent": None}
         return {"text": str(z.get("text") or ""), "stufe_prozent": z.get("helligkeit")}
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         fl = self._fl
+        zone = self._zone
+        zuenden = bool(fl.get("frei")) and (bool(zone.get("aus")) or not int(zone.get("helligkeit") or 0))
+        stufe = helligkeit_stufe(fl, int(kwargs[ATTR_BRIGHTNESS])) if ATTR_BRIGHTNESS in kwargs else None
         if ATTR_EFFECT in kwargs:
             nr = programm_nr(fl, str(kwargs[ATTR_EFFECT]))
             if nr is None:
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="unbekannte_stufe", translation_placeholders={"stufe": str(kwargs[ATTR_EFFECT])})
             await self.befehl("farblicht", art="programm", zone=self.zone, wert=nr)
+            if zuenden:
+                await self.befehl("farblicht", art="helligkeit", zone=self.zone, wert=stufe or zuend_stufe(fl, zone), erwartung={"aus": False})
             return
-        gesendet = False
         if ATTR_RGB_COLOR in kwargs:
-            await self.befehl("farblicht", art="farbe", zone=self.zone, wert=farbe_naechste(fl, kwargs[ATTR_RGB_COLOR]))
-            gesendet = True
-        if ATTR_BRIGHTNESS in kwargs:
-            await self.befehl("farblicht", art="helligkeit", zone=self.zone, wert=helligkeit_stufe(fl, int(kwargs[ATTR_BRIGHTNESS])))
-            gesendet = True
-        if not gesendet:
+            rgb = tuple(int(x_) for x_ in kwargs[ATTR_RGB_COLOR])
+            nr = farbe_genau(fl, rgb)
+            if nr is None and fl.get("frei"):
+                await self.befehl("farblicht", art="farbe_rgb", zone=self.zone, wert=list(rgb))
+            else:
+                await self.befehl("farblicht", art="farbe", zone=self.zone, wert=nr if nr is not None else farbe_naechste(fl, rgb))
+            if zuenden and stufe is None:
+                stufe = zuend_stufe(fl, zone)
+        elif stufe is None or zuenden:
             await self.befehl("farblicht", art="zone_an", zone=self.zone, wert=1, erwartung={"aus": False})
+        if stufe is not None:
+            await self.befehl("farblicht", art="helligkeit", zone=self.zone, wert=stufe, erwartung={"aus": False} if zuenden else None)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self.befehl("farblicht", art="zone_aus", zone=self.zone, wert=0, erwartung={"aus": True})
