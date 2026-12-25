@@ -325,6 +325,11 @@ class LotusBadezeitPunkt(LotusEntitaet, SensorEntity):
         wert = (self.daten.get("naechste_badezeit") or {}).get(self.feld)
         return dt_util.parse_datetime(str(wert)) if wert else None
 
+    @property
+    def extra_state_attributes(self) -> dict[str, str] | None:
+        grund = (self.daten.get("naechste_badezeit") or {}).get("grund")
+        return {"hinweis": str(grund)} if grund else None
+
 
 class LotusWartungTermin(LotusEntitaet, SensorEntity):
     _attr_device_class = SensorDeviceClass.DATE

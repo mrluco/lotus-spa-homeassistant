@@ -200,7 +200,7 @@ async def test_geraeteinfo(hass: HomeAssistant, eintrag: MockConfigEntry, aiocli
 
     await _einrichten(hass, eintrag, aioclient_mock)
     geraet = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, GERAET), eintrag.entry_id)
-    assert geraet.name == "Mein Spa" and geraet.manufacturer == "Lotus" and geraet.model == "Whirlpool" and geraet.sw_version == VERSION and VERSION == "0.4.2"
+    assert geraet.name == "Mein Spa" and geraet.manufacturer == "Lotus" and geraet.model == "Whirlpool" and geraet.sw_version == VERSION and VERSION == "0.4.3"
     assert geraet.configuration_url == "https://app.lotusswimspa.de/a/musterspa/spa1/"
 
 
@@ -313,6 +313,21 @@ async def test_plan_lesen(hass: HomeAssistant, eintrag: MockConfigEntry, aioclie
     assert hass.states.get("select.mein_spa_solar_betriebsart").state == "aus"
     assert hass.states.get("select.mein_spa_solar_betriebsart").attributes["options"] == ["aus", "zeitplan", "temperatur"]
     assert _befehle(aioclient_mock) == []
+
+
+async def test_badezeit_im_urlaub(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker) -> None:
+    await _einrichten(hass, eintrag, aioclient_mock, mit_plan(naechste_badezeit={"beginn": None, "ende": None, "grund": "keine, Urlaub"}))
+    for feld in ("beginn", "ende"):
+        zustand = hass.states.get(f"sensor.mein_spa_nachste_badezeit_{feld}")
+        assert zustand.state == "unknown" and zustand.attributes["hinweis"] == "keine, Urlaub"
+    assert hass.states.get("time.mein_spa_badezeit_mo_so_1_beginn").state == "18:00:00"
+    assert _befehle(aioclient_mock) == []
+
+
+async def test_badezeit_ohne_urlaub_ohne_hinweis(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker) -> None:
+    await _einrichten(hass, eintrag, aioclient_mock, mit_plan())
+    zustand = hass.states.get("sensor.mein_spa_nachste_badezeit_beginn")
+    assert zustand.state == "2026-10-30T17:00:00+00:00" and "hinweis" not in zustand.attributes
 
 
 async def test_badezeit_aendern(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker) -> None:
