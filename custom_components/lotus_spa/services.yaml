@@ -39,6 +39,35 @@ badezeit_entfernen:
           min: 1
           max: 6
           mode: box
+filterzeit_anlegen:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lotus_spa
+    beginn:
+      required: true
+      selector:
+        time:
+    ende:
+      required: true
+      selector:
+        time:
+filterzeit_entfernen:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lotus_spa
+    nummer:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 8
+          mode: box
 einmal_baden:
   fields:
     device_id:

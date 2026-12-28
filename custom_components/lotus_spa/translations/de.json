@@ -894,10 +894,26 @@
         "name": "Badezeit {tage} {nr} Ende"
       },
       "filterzeit_von": {
-        "name": "Filterzeit {nr} Beginn"
+        "name": "Filterzeit {nr} Beginn",
+        "state_attributes": {
+          "vorgemerkt": {
+            "name": "Vorgemerkt"
+          },
+          "gilt_ab": {
+            "name": "Gilt ab"
+          }
+        }
       },
       "filterzeit_bis": {
-        "name": "Filterzeit {nr} Ende"
+        "name": "Filterzeit {nr} Ende",
+        "state_attributes": {
+          "vorgemerkt": {
+            "name": "Vorgemerkt"
+          },
+          "gilt_ab": {
+            "name": "Gilt ab"
+          }
+        }
       },
       "nachtruhe_von": {
         "name": "Nachtruhe Beginn"
@@ -1059,6 +1075,12 @@
     },
     "beginn_oder_sofort": {
       "message": "Bitte einen Beginn wählen oder Sofort ausdrücklich einschalten."
+    },
+    "filterzeit_nur_app": {
+      "message": "Filterzeiten legst du an diesem Spa in der Lotus-App an."
+    },
+    "filterzeit_unbekannt": {
+      "message": "Diese Filterzeit gibt es nicht. Dein Spa hat gerade {anzahl}."
     }
   },
   "issues": {
@@ -1136,6 +1158,38 @@
         "nummer": {
           "name": "Nummer",
           "description": "Die wievielte Badezeit dieser Tage, beginnend mit 1."
+        }
+      }
+    },
+    "filterzeit_anlegen": {
+      "name": "Filterzeit anlegen",
+      "description": "Legt eine weitere Filterzeit an. Lotus stellt zum nächsten Blockbeginn um, nichts spült sofort.",
+      "fields": {
+        "device_id": {
+          "name": "Spa",
+          "description": "Das Spa aus deinem Lotus-Konto."
+        },
+        "beginn": {
+          "name": "Beginn",
+          "description": "Ab wann gefiltert werden soll."
+        },
+        "ende": {
+          "name": "Ende",
+          "description": "Bis wann gefiltert werden soll."
+        }
+      }
+    },
+    "filterzeit_entfernen": {
+      "name": "Filterzeit entfernen",
+      "description": "Entfernt eine Filterzeit. Lotus stellt zum nächsten Blockbeginn um, nichts spült sofort.",
+      "fields": {
+        "device_id": {
+          "name": "Spa",
+          "description": "Das Spa aus deinem Lotus-Konto."
+        },
+        "nummer": {
+          "name": "Nummer",
+          "description": "Die wievielte Filterzeit, beginnend mit 1, wie im Namen der Filterzeit."
         }
       }
     },

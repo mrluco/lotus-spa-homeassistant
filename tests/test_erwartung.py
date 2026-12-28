@@ -176,27 +176,28 @@ async def test_ohne_zeitgeber_nachlesen_raeumt_ab(hass: HomeAssistant, eintrag: 
     from types import SimpleNamespace
 
     from custom_components.lotus_spa import const, entity
-    from homeassistant.const import EVENT_STATE_CHANGED
 
     assert sum(const.NACHLESEN_S) > const.ERWARTUNG_S, "-kp0j96 Nachtrag 3 ⑧: der letzte Abruf der Nachlesen-Runde liegt nach ERWARTUNG_S"
     assert "async_call_later" not in inspect.getsource(entity), "⚠ NEGATIV -kp0j24: kein eigener Zeitgeber in der Integration"
     uhr = {"jetzt": 1000.0}
     echt = asyncio.sleep
+    verlauf: list[tuple[float, str]] = []
 
     async def schlafen(sekunden: float) -> None:
+        verlauf.append((uhr["jetzt"], hass.states.get(MUSIK).state))
         uhr["jetzt"] += sekunden
         await echt(0)
 
     monkeypatch.setattr("custom_components.lotus_spa.entity.time.monotonic", lambda: uhr["jetzt"])
     monkeypatch.setattr("custom_components.lotus_spa.coordinator.asyncio", SimpleNamespace(sleep=schlafen))
     await _einrichten(hass, eintrag, aioclient_mock, stand_beispiel(musik=musik()))
-    verlauf: list[tuple[float, str]] = []
-    hass.bus.async_listen(EVENT_STATE_CHANGED, lambda e_: verlauf.append((uhr["jetzt"], e_.data["new_state"].state)) if e_.data.get("entity_id") == MUSIK else None)
     vorher = _abrufe(aioclient_mock)
     await hass.services.async_call("media_player", "turn_off", {"entity_id": MUSIK}, blocking=True)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert _abrufe(aioclient_mock) - vorher == 1 + len(const.NACHLESEN_S), "ein Abruf sofort, dann die Runde 2/3/5/6 s"
-    assert verlauf and verlauf[0] == (1000.0, STATE_OFF), verlauf
-    zurueck = [t_ for t_, s_ in verlauf if s_ == STATE_ON]
-    assert zurueck and zurueck[0] >= 1000.0 + const.ERWARTUNG_S, f"die Plattform meldet weiter An: erst der Abruf nach 15 s nimmt die Erwartung zurück ({verlauf})"
-    assert hass.states.get(MUSIK).state == STATE_ON
+    zeiten = [1000.0 + sum(const.NACHLESEN_S[:n_]) for n_ in range(len(const.NACHLESEN_S))]
+    assert [t_ for t_, _ in verlauf] == zeiten and verlauf[0] == (1000.0, STATE_OFF), f"Aus steht sofort, vor dem ersten Warten der Runde ({verlauf})"
+    assert all(s_ == STATE_OFF for t_, s_ in verlauf if t_ < 1000.0 + const.ERWARTUNG_S) and zeiten[-1] < 1000.0 + const.ERWARTUNG_S, \
+        f"die Plattform meldet weiter An: bis 15 s hält die Erwartung jeden Abruf aus ({verlauf})"
+    assert uhr["jetzt"] == 1000.0 + sum(const.NACHLESEN_S) >= 1000.0 + const.ERWARTUNG_S
+    assert hass.states.get(MUSIK).state == STATE_ON, "erst der Abruf nach 15 s nimmt die Erwartung zurück"

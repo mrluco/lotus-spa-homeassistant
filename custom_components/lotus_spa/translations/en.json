@@ -894,10 +894,26 @@
         "name": "Bathing time {tage} {nr} end"
       },
       "filterzeit_von": {
-        "name": "Filter time {nr} start"
+        "name": "Filter time {nr} start",
+        "state_attributes": {
+          "vorgemerkt": {
+            "name": "Scheduled"
+          },
+          "gilt_ab": {
+            "name": "Applies from"
+          }
+        }
       },
       "filterzeit_bis": {
-        "name": "Filter time {nr} end"
+        "name": "Filter time {nr} end",
+        "state_attributes": {
+          "vorgemerkt": {
+            "name": "Scheduled"
+          },
+          "gilt_ab": {
+            "name": "Applies from"
+          }
+        }
       },
       "nachtruhe_von": {
         "name": "Night rest start"
@@ -1059,6 +1075,12 @@
     },
     "beginn_oder_sofort": {
       "message": "Please choose a start time or explicitly turn on Immediately."
+    },
+    "filterzeit_nur_app": {
+      "message": "On this spa you add filter times in the Lotus app."
+    },
+    "filterzeit_unbekannt": {
+      "message": "This filter time does not exist. Your spa currently has {anzahl}."
     }
   },
   "issues": {
@@ -1136,6 +1158,38 @@
         "nummer": {
           "name": "Number",
           "description": "Which bathing time of these days, starting at 1."
+        }
+      }
+    },
+    "filterzeit_anlegen": {
+      "name": "Add filter time",
+      "description": "Adds another filter time. Lotus switches over at the next block start, nothing flushes right away.",
+      "fields": {
+        "device_id": {
+          "name": "Spa",
+          "description": "The spa from your Lotus account."
+        },
+        "beginn": {
+          "name": "Start",
+          "description": "When filtering should start."
+        },
+        "ende": {
+          "name": "End",
+          "description": "When filtering should end."
+        }
+      }
+    },
+    "filterzeit_entfernen": {
+      "name": "Remove filter time",
+      "description": "Removes a filter time. Lotus switches over at the next block start, nothing flushes right away.",
+      "fields": {
+        "device_id": {
+          "name": "Spa",
+          "description": "The spa from your Lotus account."
+        },
+        "nummer": {
+          "name": "Number",
+          "description": "Which filter time, starting at 1, as in the name of the filter time."
         }
       }
     },

@@ -11,6 +11,7 @@ TOKEN_URL: Final = f"{BASIS_URL}/oauth/token"
 API_URL: Final = f"{BASIS_URL}/api/ha/v1"
 ABO_URL: Final = f"{BASIS_URL}/abo"
 KOPF_FASSUNG: Final = "X-Lotus-Integration"
+KOPF_SPRACHE: Final = "Accept-Language"
 CLIENT_ID: Final = "lotus-spa-homeassistant"
 
 ABFRAGE: Final = timedelta(seconds=60)
@@ -21,7 +22,7 @@ HINWEIS_ABO: Final = "abo_noetig"
 
 PFLEGELAUF_AUS: Final = "aus"
 
-VERSION: Final = "0.5.0"
+VERSION: Final = "0.6.0"
 HERSTELLER: Final = "Lotus"
 
 LESEN_AN_AUS: Final = {

@@ -7,7 +7,7 @@ from aiohttp import ClientError, ClientResponse
 from homeassistant.exceptions import OAuth2TokenRequestBaseError
 from homeassistant.helpers.config_entry_oauth2_flow import OAuth2Session
 
-from .const import ABO_URL, API_URL, KOPF_FASSUNG
+from .const import ABO_URL, API_URL, KOPF_FASSUNG, KOPF_SPRACHE
 
 ZEITLIMIT_S = 20
 
@@ -67,9 +67,9 @@ class LotusNichtErreichbar(LotusFehler):
 
 class LotusApi:
 
-    def __init__(self, sitzung: OAuth2Session, fassung: str = "") -> None:
+    def __init__(self, sitzung: OAuth2Session, fassung: str = "", sprache: str = "") -> None:
         self._sitzung = sitzung
-        self._kopf = {KOPF_FASSUNG: fassung} if fassung else {}
+        self._kopf = {**({KOPF_FASSUNG: fassung} if fassung else {}), **({KOPF_SPRACHE: sprache} if sprache else {})}
 
     async def _anfrage(self, methode: str, pfad: str, koerper: dict[str, Any] | None = None) -> dict[str, Any]:
         try:
@@ -122,6 +122,8 @@ async def auswerten(antwort: ClientResponse) -> dict[str, Any]:
     if status == 404:
         raise LotusNichtGefunden(text)
     if status == 409:
+        if text and daten.get("grund") is True:
+            raise LotusAbgelehnt(text)
         raise LotusKeinRecht(text)
     if status == 429:
         try:

@@ -139,6 +139,10 @@ class LotusFarblichtZone(LotusEntitaet, LightEntity):
         if ATTR_RGB_COLOR in kwargs:
             rgb = tuple(int(x_) for x_ in kwargs[ATTR_RGB_COLOR])
             nr = farbe_genau(fl, rgb)
+            if nr is None and fl.get("frei") and fl.get("frei_hell"):
+                await self.befehl("farblicht", art="farbe_rgb", zone=self.zone, wert=list(rgb), erwartung={"aus": False} if zuenden else None,
+                                  **({"hell": stufe} if stufe is not None else {}))
+                return
             if nr is None and fl.get("frei"):
                 await self.befehl("farblicht", art="farbe_rgb", zone=self.zone, wert=list(rgb))
             else:

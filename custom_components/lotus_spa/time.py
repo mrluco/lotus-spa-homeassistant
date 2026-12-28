@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from datetime import time
+from typing import Any
 
 from homeassistant.components.time import TimeEntity
 from homeassistant.const import EntityCategory
@@ -20,8 +21,9 @@ MITTERNACHT = "24:00"
 
 
 def filter_bloecke(daten: dict) -> list[dict] | None:
-    bloecke = (daten.get("filterzeiten") or {}).get("bloecke")
-    return [b_ for b_ in bloecke if isinstance(b_, dict)] if isinstance(bloecke, list) and bloecke else None
+    fz = daten.get("filterzeiten") or {}
+    bloecke = fz.get("bloecke")
+    return [b_ for b_ in bloecke if isinstance(b_, dict)] if isinstance(bloecke, list) and (bloecke or "anlegen" in fz) else None
 
 
 def bade_gruppen(daten: dict) -> list[dict] | None:
@@ -189,6 +191,14 @@ class LotusFilterzeit(LotusEntitaet, TimeEntity):
             return time(int(wert[:2]), int(wert[3:5]))
         except ValueError:
             return None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        fz = self.daten.get("filterzeiten") or {}
+        if self._block.get("vorgemerkt"):
+            um = str((fz.get("vorgemerkt") or {}).get("um") or "") if isinstance(fz.get("vorgemerkt"), dict) else ""
+            return {"vorgemerkt": True, **({"gilt_ab": um} if um else {})}
+        return {"vorgemerkt": False} if self._block and "anlegen" in fz else {}
 
     async def async_set_value(self, value: time) -> None:
         text = f"{value.hour:02d}:{value.minute:02d}"

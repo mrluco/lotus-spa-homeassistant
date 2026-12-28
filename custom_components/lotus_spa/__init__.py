@@ -45,7 +45,7 @@ async def async_setup_entry(hass: HomeAssistant, eintrag: LotusConfigEntry) -> b
         lotus_oauth_anmelden(hass)
     umsetzung = await config_entry_oauth2_flow.async_get_config_entry_implementation(hass, eintrag)
     sitzung = config_entry_oauth2_flow.OAuth2Session(hass, eintrag, umsetzung)
-    koordinator = LotusKoordinator(hass, eintrag, LotusApi(sitzung, VERSION))
+    koordinator = LotusKoordinator(hass, eintrag, LotusApi(sitzung, VERSION, str(hass.config.language or "")))
     ir.async_delete_issue(hass, DOMAIN, f"{HINWEIS_FUNKTIONEN}_{eintrag.entry_id}")
     await koordinator.async_config_entry_first_refresh()
     eintrag.runtime_data = koordinator

@@ -21,6 +21,8 @@ MITTERNACHT = "24:00"
 
 BADEZEIT_ANLEGEN = vol.Schema({vol.Required(GERAET): cv.string, vol.Required("tage"): vol.In(TAGE), vol.Required("beginn"): cv.time, vol.Required("ende"): cv.time})
 BADEZEIT_ENTFERNEN = vol.Schema({vol.Required(GERAET): cv.string, vol.Required("tage"): vol.In(TAGE), vol.Required("nummer"): vol.All(vol.Coerce(int), vol.Range(min=1, max=6))})
+FILTERZEIT_ANLEGEN = vol.Schema({vol.Required(GERAET): cv.string, vol.Required("beginn"): cv.time, vol.Required("ende"): cv.time})
+FILTERZEIT_ENTFERNEN = vol.Schema({vol.Required(GERAET): cv.string, vol.Required("nummer"): vol.All(vol.Coerce(int), vol.Range(min=1, max=8))})
 EINMAL_BADEN = vol.Schema({vol.Required(GERAET): cv.string, vol.Required("tag"): cv.date, vol.Required("beginn"): cv.time, vol.Required("ende"): cv.time,
                            vol.Optional("temperatur"): vol.All(vol.Coerce(float), vol.Range(min=10, max=42))})
 EINMAL_BADEN_ENTFERNEN = vol.Schema({vol.Required(GERAET): cv.string, vol.Required("tag"): cv.date, vol.Required("beginn"): cv.time})
@@ -58,6 +60,15 @@ def gruppe(koordinator: LotusKoordinator, kennung: str, tage: str) -> int:
     return next(int(g_["nr"]) for g_ in gruppen["gruppen"] if isinstance(g_, dict) and g_.get("name") == tage)
 
 
+def filterplan(koordinator: LotusKoordinator, kennung: str) -> list[dict[str, Any]]:
+    fz = ((koordinator.data or {}).get(kennung) or {}).get("filterzeiten") or {}
+    if not fz.get("anlegen"):
+        if fz.get("grund"):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="abgelehnt", translation_placeholders={"grund": str(fz["grund"])})
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="filterzeit_nur_app")
+    return [b_ for b_ in (fz.get("bloecke") or []) if isinstance(b_, dict)]
+
+
 async def senden(hass: HomeAssistant, koordinator: LotusKoordinator, kennung: str, was: str, **werte: Any) -> None:
     try:
         await befehl_senden(hass, koordinator, kennung, was, **werte)
@@ -80,6 +91,19 @@ def dienste_anmelden(hass: HomeAssistant) -> None:
     async def badezeit_entfernen(aufruf: ServiceCall) -> None:
         koordinator, kennung = ziel(hass, aufruf)
         await senden(hass, koordinator, kennung, "badezeit_weg", gruppe=gruppe(koordinator, kennung, aufruf.data["tage"]), nr=int(aufruf.data["nummer"]) - 1)
+
+    async def filterzeit_anlegen(aufruf: ServiceCall) -> None:
+        koordinator, kennung = ziel(hass, aufruf)
+        filterplan(koordinator, kennung)
+        await senden(hass, koordinator, kennung, "filterzeit_neu", von=uhr(aufruf.data["beginn"]), bis=uhr(aufruf.data["ende"], True))
+
+    async def filterzeit_entfernen(aufruf: ServiceCall) -> None:
+        koordinator, kennung = ziel(hass, aufruf)
+        bloecke = filterplan(koordinator, kennung)
+        nummer = int(aufruf.data["nummer"])
+        if nummer > len(bloecke) or not bloecke[nummer - 1].get("id"):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="filterzeit_unbekannt", translation_placeholders={"anzahl": str(len(bloecke))})
+        await senden(hass, koordinator, kennung, "filterzeit_weg", id=str(bloecke[nummer - 1]["id"]))
 
     async def einmal_baden(aufruf: ServiceCall) -> None:
         koordinator, kennung = ziel(hass, aufruf)
@@ -114,6 +138,7 @@ def dienste_anmelden(hass: HomeAssistant) -> None:
         await senden(hass, koordinator, kennung, "schwimmprogramm", paare=[[int(a_["staerke"]), int(a_["anteil"])] for a_ in aufruf.data["abschnitte"]])
 
     for name, funktion, schema in (("badezeit_anlegen", badezeit_anlegen, BADEZEIT_ANLEGEN), ("badezeit_entfernen", badezeit_entfernen, BADEZEIT_ENTFERNEN),
+                                   ("filterzeit_anlegen", filterzeit_anlegen, FILTERZEIT_ANLEGEN), ("filterzeit_entfernen", filterzeit_entfernen, FILTERZEIT_ENTFERNEN),
                                    ("einmal_baden", einmal_baden, EINMAL_BADEN), ("einmal_baden_entfernen", einmal_baden_entfernen, EINMAL_BADEN_ENTFERNEN),
                                    ("intensivfilterung_starten", intensiv_starten, INTENSIV_STARTEN), ("intensivfilterung_beenden", intensiv_beenden, INTENSIV_BEENDEN),
                                    ("schwimmprogramm", schwimmprogramm, SCHWIMMPROGRAMM)):

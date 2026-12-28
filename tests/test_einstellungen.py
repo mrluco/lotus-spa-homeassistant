@@ -207,6 +207,35 @@ async def test_freie_farbe_und_zuenden(hass: HomeAssistant, eintrag: MockConfigE
     ]
 
 
+async def test_freie_farbe_mit_helligkeit(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker) -> None:
+    fl = farblicht(frei=True, frei_hell=True)
+    fl["zonen"][2]["hell_zuletzt"] = 61
+    await _einrichten(hass, eintrag, aioclient_mock, stand_beispiel(farblicht=fl))
+    for zone, werte in (("becken", {"rgb_color": [200, 100, 50]}), ("becken", {"rgb_color": [200, 100, 50], "brightness": 128}),
+                        ("becken", {"rgb_color": [255, 0, 0], "brightness": 128}), ("becken", {"brightness": 255}), ("becken", {"effect": "Party"})):
+        await hass.services.async_call("light", "turn_on", {"entity_id": f"light.mein_spa_farblicht_{zone}", **werte}, blocking=True)
+    assert _befehle(aioclient_mock) == [
+        {"geraet": GERAET, "was": "farblicht", "art": "farbe_rgb", "zone": "B", "wert": [200, 100, 50]},
+        {"geraet": GERAET, "was": "farblicht", "art": "farbe_rgb", "zone": "B", "wert": [200, 100, 50], "hell": 48},
+        {"geraet": GERAET, "was": "farblicht", "art": "farbe", "zone": "B", "wert": 1},
+        {"geraet": GERAET, "was": "farblicht", "art": "helligkeit", "zone": "B", "wert": 48},
+        {"geraet": GERAET, "was": "farblicht", "art": "helligkeit", "zone": "B", "wert": 100},
+        {"geraet": GERAET, "was": "farblicht", "art": "programm", "zone": "B", "wert": 1},
+    ]
+
+
+async def test_freie_farbe_zuendet_mit_einem_befehl(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker) -> None:
+    fl = farblicht(frei=True, frei_hell=True)
+    fl["zonen"][2]["hell_zuletzt"] = 61
+    await _einrichten(hass, eintrag, aioclient_mock, stand_beispiel(farblicht=fl))
+    assert hass.states.get("light.mein_spa_farblicht_zone_c").state == STATE_OFF
+    await hass.services.async_call("light", "turn_on", {"entity_id": "light.mein_spa_farblicht_zone_c", "rgb_color": [1, 2, 3]}, blocking=True)
+    assert hass.states.get("light.mein_spa_farblicht_zone_c").state == STATE_ON
+    await hass.services.async_call("light", "turn_on", {"entity_id": "light.mein_spa_farblicht_zone_c", "rgb_color": [1, 2, 3], "brightness": 60}, blocking=True)
+    assert _befehle(aioclient_mock) == [{"geraet": GERAET, "was": "farblicht", "art": "farbe_rgb", "zone": "C", "wert": [1, 2, 3]},
+                                        {"geraet": GERAET, "was": "farblicht", "art": "farbe_rgb", "zone": "C", "wert": [1, 2, 3], "hell": 22}]
+
+
 async def test_anzeigen(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker) -> None:
     fl = farblicht(stoerung=True, frei=True)
     fl["zonen"][0]["funktion"] = "Wassertemperatur"

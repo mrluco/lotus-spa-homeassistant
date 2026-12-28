@@ -85,6 +85,7 @@ Ohne Abo zeigt Home Assistant deinen Spa als „nicht verfügbar“ und unter Ei
 | Hinweise | wie viele Hinweise die App gerade zeigt, mit Art und Text; dazu der Knopf „Meldung bestätigen“, wenn die App ihn anbietet |
 | Einmalige Badezeiten, Intensivfilterung | Zustand als Sensor; eintragen, starten und beenden über die Aktionen „Einmal baden“, „Intensivfilterung starten“ und „Intensivfilterung beenden“ |
 | Badezeit anlegen und entfernen | über die Aktionen „Badezeit anlegen“ und „Badezeit entfernen“; neue und entfernte Blöcke erscheinen ohne Neuladen |
+| Filterzeit anlegen und entfernen | über die Aktionen „Filterzeit anlegen“ und „Filterzeit entfernen“; Lotus stellt zum nächsten Blockbeginn um, nichts spült sofort. Bis dahin trägt die Filterzeit das Attribut „Vorgemerkt“. Nur an Steuerungen an der Lotus-Box oder am lokalen Modul |
 | Weiteres | Schwimmpause, eigenes Schwimmprogramm (Aktion), Dauer der Wartungspause, „Zurück zur Automatik“, Rückfall auf den Heizstab, Frostrisiko, Urlaub für alle Geräte, Selbstabschaltung Licht, Licht beim Baden, Lichtwächter, „WiiM erneut versuchen“ |
 | Lotus Konto | dein Abo und bis wann es gilt (bei einem Abo ohne Ende entfällt das Datum) |
 
