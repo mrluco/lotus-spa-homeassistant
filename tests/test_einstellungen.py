@@ -33,7 +33,7 @@ def einstellungen() -> list[dict]:
         e("wecken_licht", "schalter", "wecken_licht", False),
         e("wecken_licht_tag", "wahl", "wecken_licht_tag", "aus", optionen=["aus", "wie_nachts", "eigen"]),
         e("wecken_licht_dunkel_B", "schalter", "wecken_licht_dunkel_zone", True, zone, aus=True),
-        e("wecken_musik", "schalter", "wecken_musik", True),
+        e("wecken_musik", "schalter", "wecken_musik", True, gilt="An · wenn es dunkel ist"),
         e("wecken_musik_dunkel_quelle", "wahl", "wecken_musik_dunkel_quelle", "2 · Jazz24", optionen=["zuletzt", "1 · Radio Paradise", "2 · Jazz24"]),
         e("wecken_musik_dunkel_laut", "wahl", "wecken_musik_dunkel_laut", "zuletzt", optionen=["zuletzt", *[str(n_) for n_ in range(5, 101, 5)]]),
         e("swim_farbe", "schalter", "swim_farbe", False),
@@ -66,6 +66,8 @@ async def test_einstellungen_anlegen_und_lesen(hass: HomeAssistant, eintrag: Moc
     assert hass.states.get("select.mein_spa_abendlicht_schaltet").state == "licht"
     assert hass.states.get("switch.mein_spa_licht_beim_aufwecken_des_displays").state == STATE_OFF
     assert hass.states.get("switch.mein_spa_musik_beim_aufwecken_des_displays").state == STATE_ON
+    assert hass.states.get("switch.mein_spa_musik_beim_aufwecken_des_displays").attributes.get("gilt") == "An · wenn es dunkel ist"
+    assert "gilt" not in hass.states.get("switch.mein_spa_licht_beim_aufwecken_des_displays").attributes and "gilt" not in hass.states.get("switch.mein_spa_nachtruhe").attributes
     assert hass.states.get("select.mein_spa_musik_bei_dunkelheit_quelle").state == "2 · Jazz24"
     balance = hass.states.get("number.mein_spa_balance")
     assert balance.state == "-2.0" and balance.attributes["min"] == -7 and balance.attributes["max"] == 7 and balance.attributes["step"] == 1

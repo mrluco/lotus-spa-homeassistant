@@ -45,6 +45,11 @@ class LotusEinstellungSchalter(LotusEinstellung, SwitchEntity):
     def is_on(self) -> bool:
         return bool(self.wert)
 
+    @property
+    def extra_state_attributes(self) -> dict[str, str] | None:
+        gilt = self.beschreibung.get("gilt")
+        return {"gilt": str(gilt)} if gilt else None
+
     async def async_turn_on(self, **kwargs: Any) -> None:
         await self.setzen(True)
 

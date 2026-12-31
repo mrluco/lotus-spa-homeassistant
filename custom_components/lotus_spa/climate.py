@@ -73,6 +73,8 @@ class LotusThermostat(LotusEntitaet, ClimateEntity):
 
     @property
     def hvac_action(self) -> HVACAction:
+        if self.daten.get("kuehlt"):
+            return HVACAction.COOLING
         return HVACAction.HEATING if self.daten.get("heizt") else HVACAction.IDLE
 
     @property

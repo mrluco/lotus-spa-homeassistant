@@ -50,6 +50,19 @@ async def _naechster_abruf(hass: HomeAssistant, minuten: int = 2) -> None:
     await hass.async_block_till_done()
 
 
+async def test_kuehlen_ist_nie_heizen(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker) -> None:
+    await _einrichten(hass, eintrag, aioclient_mock, stand_beispiel(ist=29.5, soll=21.5, heizt=False, kuehlt=True))
+    klima = hass.states.get("climate.mein_spa")
+    assert klima.state == "heat" and klima.attributes["hvac_action"] == "cooling" and klima.attributes["temperature"] == 21.5
+    assert hass.states.get("binary_sensor.mein_spa_heizung").state == STATE_OFF
+
+
+async def test_ohne_kuehlen_wie_bisher(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker) -> None:
+    await _einrichten(hass, eintrag, aioclient_mock, stand_beispiel(heizt=False))
+    assert hass.states.get("climate.mein_spa").attributes["hvac_action"] == "idle"
+    assert hass.states.get("binary_sensor.mein_spa_heizung").state == STATE_OFF
+
+
 async def test_entitaeten(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker) -> None:
     await _einrichten(hass, eintrag, aioclient_mock)
     assert eintrag.state is ConfigEntryState.LOADED
@@ -200,7 +213,7 @@ async def test_geraeteinfo(hass: HomeAssistant, eintrag: MockConfigEntry, aiocli
 
     await _einrichten(hass, eintrag, aioclient_mock)
     geraet = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, GERAET), eintrag.entry_id)
-    assert geraet.name == "Mein Spa" and geraet.manufacturer == "Lotus" and geraet.model == "Whirlpool" and geraet.sw_version == VERSION and VERSION == "0.6.0"
+    assert geraet.name == "Mein Spa" and geraet.manufacturer == "Lotus" and geraet.model == "Whirlpool" and geraet.sw_version == VERSION and VERSION == "0.7.0"
     assert geraet.configuration_url == "https://app.lotusswimspa.de/a/musterspa/spa1/"
 
 

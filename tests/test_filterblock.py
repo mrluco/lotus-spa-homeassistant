@@ -40,7 +40,7 @@ async def test_dienste_filterzeit_angemeldet(hass: HomeAssistant, eintrag: MockC
 
     assert await async_setup_component(hass, DOMAIN, {})
     assert hass.services.has_service(DOMAIN, "filterzeit_anlegen") and hass.services.has_service(DOMAIN, "filterzeit_entfernen")
-    assert VERSION == "0.6.0"
+    assert VERSION == "0.7.0"
 
 
 async def test_filterzeit_anlegen_und_entfernen(hass: HomeAssistant, eintrag: MockConfigEntry, aioclient_mock: AiohttpClientMocker) -> None:
