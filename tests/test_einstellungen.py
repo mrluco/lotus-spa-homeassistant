@@ -35,7 +35,7 @@ def einstellungen() -> list[dict]:
         e("wecken_licht_dunkel_B", "schalter", "wecken_licht_dunkel_zone", True, zone, aus=True),
         e("wecken_musik", "schalter", "wecken_musik", True, gilt="An · wenn es dunkel ist"),
         e("wecken_musik_dunkel_quelle", "wahl", "wecken_musik_dunkel_quelle", "2 · Jazz24", optionen=["zuletzt", "1 · Radio Paradise", "2 · Jazz24"]),
-        e("wecken_musik_dunkel_laut", "wahl", "wecken_musik_dunkel_laut", "zuletzt", optionen=["zuletzt", *[str(n_) for n_ in range(5, 101, 5)]]),
+        e("wecken_musik_dunkel_laut", "wahl", "wecken_musik_dunkel_laut", "zuletzt", optionen=["zuletzt", *[str(n_) for n_ in range(1, 25)]]),
         e("swim_farbe", "schalter", "swim_farbe", False),
         e("swim_B_1", "wahl", "swim_stufe", "blau", {"zone": "Becken", "stufe": "1"}, aus=True, optionen=FARBWAHL[1:9] + ["eigen"]),
         e("klang_balance", "zahl", "klang_balance", -2, min=-7, max=7, schritt=1),
